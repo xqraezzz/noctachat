@@ -1,7 +1,34 @@
-<h1>Crear cuenta en NoctaChat</h1>
-<form method="POST">
-  Usuario: <input name="usuario" required><br><br>
-  Contraseña: <input name="clave" type="password" required><br><br>
-  <button>Crear cuenta</button>
-</form>
-<a href="/login">Ya tienes cuenta</a>
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crear cuenta - NoctaChat</title>
+<style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #0f0f1a; color: white; font-family: Arial, sans-serif; height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+  .card { background: #1a1a2e; border: 1px solid #333; border-radius: 20px; padding: 30px 25px; width: 100%; max-width: 400px; text-align: center; }
+  h1 { color: #a78bfa; font-size: 32px; margin-bottom: 5px; }
+  p { color: #aaa; font-size: 14px; margin-bottom: 22px; }
+  label { display: block; text-align: left; color: #c4b5fd; font-weight: bold; font-size: 14px; margin-bottom: 6px; }
+  input { width: 100%; padding: 14px; border: none; border-radius: 12px; background: #2d2d44; color: white; font-size: 16px; outline: none; margin-bottom: 14px; }
+  input::placeholder { color: #888; }
+  button { width: 100%; background: #16a34a; color: white; border: none; padding: 14px; border-radius: 12px; font-size: 16px; font-weight: bold; cursor: pointer; }
+  a { display: block; margin-top: 18px; color: #c4b5fd; text-decoration: none; font-weight: bold; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>🌙 Crear cuenta</h1>
+  <p>Únete a NoctaChat en 10 segundos</p>
+  <form method="POST">
+    <label>Elige tu usuario:</label>
+    <input type="text" name="usuario" placeholder="Ej: xqraezzz" required autocomplete="off">
+    <label>Elige tu contraseña:</label>
+    <input type="password" name="clave" placeholder="Tu contraseña" required>
+    <button type="submit">Crear mi cuenta</button>
+  </form>
+  <a href="/login">¿Ya tienes cuenta? Entrar →</a>
+</div>
+</body>
+</html>

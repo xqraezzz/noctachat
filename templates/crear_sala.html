@@ -1,7 +1,32 @@
-<h1>Crear tu Sala Grande</h1>
-<p>Recuerda: solo puedes crear 1 sala.</p>
-<form method="POST">
-  Nombre de tu sala: <input name="nombre" required><br><br>
-  <button>Crear mi sala</button>
-</form>
-<a href="/">Volver</a>
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crear Sala - NoctaChat</title>
+<style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #0f0f1a; color: white; font-family: Arial, sans-serif; height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+  .card { background: #1a1a2e; border: 1px solid #333; border-radius: 20px; padding: 30px 25px; width: 100%; max-width: 400px; text-align: center; }
+  h1 { color: #a78bfa; font-size: 28px; margin-bottom: 8px; }
+  p { color: #aaa; font-size: 14px; margin-bottom: 20px; }
+  label { display: block; text-align: left; color: #c4b5fd; font-weight: bold; font-size: 14px; margin-bottom: 8px; }
+  input { width: 100%; padding: 14px; border: none; border-radius: 12px; background: #2d2d44; color: white; font-size: 16px; outline: none; margin-bottom: 15px; }
+  input::placeholder { color: #888; }
+  button { width: 100%; background: #7c3aed; color: white; border: none; padding: 14px; border-radius: 12px; font-size: 16px; font-weight: bold; cursor: pointer; }
+  a { display: block; margin-top: 18px; color: #c4b5fd; text-decoration: none; font-weight: bold; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>🏠 Crear mi Sala Grande</h1>
+  <p>Solo puedes tener 1 sala. Hazla guapa.</p>
+  <form method="POST">
+    <label>Nombre de tu sala:</label>
+    <input type="text" name="nombre" placeholder="Ej: La Sala de los Panas..." required maxlength="30" autocomplete="off">
+    <button type="submit">+ Crear mi sala</button>
+  </form>
+  <a href="/">← Volver</a>
+</div>
+</body>
+</html>
