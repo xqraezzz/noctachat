@@ -1,10 +1,9 @@
 import os, sqlite3, time
-from flask import Flask, render_template, request, redirect, session, g
+from flask import Flask, render_template, request, redirect, session
 
 app = Flask(__name__)
 app.secret_key = "noctachat-secreto-123"
 
-# --- BASE DE DATOS ---
 def get_db():
     conn = sqlite3.connect("nocta.db")
     conn.row_factory = sqlite3.Row
@@ -31,9 +30,6 @@ def init_db():
 
 init_db()
 
-def esta_logueado():
-    return "usuario" in session
-
 def mis_grupos(usuario):
     conn = get_db()
     filas = ex(conn, "SELECT grupo FROM grupo_miembros WHERE usuario=?", (usuario,)).fetchall()
@@ -46,7 +42,6 @@ def mis_amigos_list(usuario):
     conn.close()
     return [r["amigo"] for r in filas]
 
-# --- LOGIN / REGISTRO ---
 @app.route("/login", methods=["GET", "POST"])
 def login():
     if request.method == "POST":
@@ -85,10 +80,9 @@ def logout():
     session.clear()
     return redirect("/login")
 
-# --- INICIO ---
 @app.route("/")
 def index():
-    if not esta_logueado():
+    if "usuario" not in session:
         return redirect("/login")
     yo = session["usuario"]
     conn = get_db()
@@ -97,18 +91,11 @@ def index():
     soli = ex(conn, "SELECT de FROM solicitudes WHERE para=?", (yo,)).fetchall()
     bloqueados = ex(conn, "SELECT bloqueado FROM bloqueados WHERE yo=?", (yo,)).fetchall()
     conn.close()
-    return render_template("index.html",
-        usuario=yo,
-        grupos=mis_grupos(yo),
-        salas=salas,
-        mis_amigos=mis_amigos_list(yo),
-        mis_solicitudes=[r["de"] for r in soli],
-        bloqueados=[r["bloqueado"] for r in bloqueados])
+    return render_template("index.html", usuario=yo, grupos=mis_grupos(yo), salas=salas, mis_amigos=mis_amigos_list(yo), mis_solicitudes=[r["de"] for r in soli], bloqueados=[r["bloqueado"] for r in bloqueados])
 
-# --- CREAR GRUPO / SALA ---
 @app.route("/crear_grupo", methods=["GET", "POST"])
 def crear_grupo():
-    if not esta_logueado():
+    if "usuario" not in session:
         return redirect("/login")
     if request.method == "POST":
         nombre = request.form.get("nombre", "").strip()
@@ -124,7 +111,7 @@ def crear_grupo():
 
 @app.route("/crear_sala", methods=["GET", "POST"])
 def crear_sala():
-    if not esta_logueado():
+    if "usuario" not in session:
         return redirect("/login")
     if request.method == "POST":
         nombre = request.form.get("nombre", "").strip()
@@ -137,43 +124,13 @@ def crear_sala():
             return redirect(f"/sala/{yo}")
     return render_template("crear_sala.html")
 
-# --- CHATS GENERALES ---
-@app.route("/general1", methods=["GET", "POST"])
-def general1():
-    return chat_sala("general1", "General 1")
-
-@app.route("/general2", methods=["GET", "POST"])
-def general2():
-    return chat_sala("general2", "General 2")
-
-@app.route("/grupo/<nombre>", methods=["GET", "POST"])
-def grupo_chat(nombre):
-    if not esta_logueado():
-        return redirect("/login")
-    yo = session["usuario"]
-    # Si no es miembro, lo metemos si es su grupo o lo dejamos entrar
-    conn = get_db()
-    es_miembro = ex(conn, "SELECT * FROM grupo_miembros WHERE grupo=? AND usuario=?", (nombre, yo)).fetchone()
-    if not es_miembro:
-        ex(conn, "INSERT INTO grupo_miembros VALUES (?,?)", (nombre, yo))
-        conn.commit()
-    conn.close()
-    return chat_sala(f"grupo:{nombre}", f"Grupo: {nombre}", otro=nombre, tipo="grupo")
-
-@app.route("/sala/<creador>", methods=["GET", "POST"])
-def sala_chat(creador):
-    if not esta_logueado():
-        return redirect("/login")
-    return chat_sala(f"sala:{creador}", f"Sala de {creador}", otro=creador, tipo="sala")
-
 def chat_sala(sala_id, titulo, otro=None, tipo=None):
-    if not esta_logueado():
+    if "usuario" not in session:
         return redirect("/login")
     yo = session["usuario"]
     conn = get_db()
     if request.method == "POST":
         texto = request.form.get("texto", "").strip()
-        # ANTI-SPAM: 1.5 segundos entre mensajes
         ultimo = ex(conn, "SELECT hora FROM mensajes WHERE usuario=? ORDER BY hora DESC LIMIT 1", (yo,)).fetchone()
         ahora = time.time()
         if texto and len(texto) <= 500:
@@ -181,7 +138,6 @@ def chat_sala(sala_id, titulo, otro=None, tipo=None):
                 ex(conn, "INSERT INTO mensajes VALUES (?,?,?,?)", (sala_id, yo, texto, ahora))
                 conn.commit()
         conn.close()
-        # Volver a la misma página
         if tipo == "grupo":
             return redirect(f"/grupo/{otro}")
         if tipo == "sala":
@@ -195,19 +151,44 @@ def chat_sala(sala_id, titulo, otro=None, tipo=None):
     conn.close()
     return render_template("chat.html", usuario=yo, titulo=titulo, mensajes=mensajes, otro=otro, tipo=tipo)
 
-# --- PRIVADO ---
-@app.route("/privado/<otro>", methods=["GET", "POST"])
-def privado(otro):
-    if not esta_logueado():
+@app.route("/general1", methods=["GET", "POST"])
+def general1():
+    return chat_sala("general1", "General 1")
+
+@app.route("/general2", methods=["GET", "POST"])
+def general2():
+    return chat_sala("general2", "General 2")
+
+@app.route("/grupo/<nombre>", methods=["GET", "POST"])
+def grupo_chat(nombre):
+    if "usuario" not in session:
         return redirect("/login")
     yo = session["usuario"]
     conn = get_db()
-    # Si está bloqueado, no puede hablar
+    es_miembro = ex(conn, "SELECT * FROM grupo_miembros WHERE grupo=? AND usuario=?", (nombre, yo)).fetchone()
+    if not es_miembro:
+        ex(conn, "INSERT INTO grupo_miembros VALUES (?,?)", (nombre, yo))
+        conn.commit()
+    conn.close()
+    return chat_sala(f"grupo:{nombre}", f"Grupo: {nombre}", otro=nombre, tipo="grupo")
+
+@app.route("/sala/<creador>", methods=["GET", "POST"])
+def sala_chat(creador):
+    if "usuario" not in session:
+        return redirect("/login")
+    return chat_sala(f"sala:{creador}", f"Sala de {creador}", otro=creador, tipo="sala")
+
+@app.route("/privado/<otro>", methods=["GET", "POST"])
+def privado(otro):
+    if "usuario" not in session:
+        return redirect("/login")
+    yo = session["usuario"]
+    conn = get_db()
     b1 = ex(conn, "SELECT * FROM bloqueados WHERE yo=? AND bloqueado=?", (yo, otro)).fetchone()
     b2 = ex(conn, "SELECT * FROM bloqueados WHERE yo=? AND bloqueado=?", (otro, yo)).fetchone()
     if b1 or b2:
         conn.close()
-        return "Esta persona está bloqueada. Desbloquéala en Amigos para hablarle. <a href='/amigos'>Volver</a>"
+        return "Esta persona está bloqueada. <a href='/amigos'>Volver</a>"
     sala_id = "priv:" + "|".join(sorted([yo, otro]))
     if request.method == "POST":
         texto = request.form.get("texto", "").strip()
@@ -223,10 +204,9 @@ def privado(otro):
     conn.close()
     return render_template("chat.html", usuario=yo, titulo=f"Chat con {otro}", mensajes=mensajes, otro=otro, tipo="privado")
 
-# --- AMIGOS ---
 @app.route("/amigos")
 def amigos():
-    if not esta_logueado():
+    if "usuario" not in session:
         return redirect("/login")
     yo = session["usuario"]
     conn = get_db()
@@ -238,7 +218,7 @@ def amigos():
 
 @app.route("/anadir/<quien>")
 def anadir(quien):
-    if not esta_logueado():
+    if "usuario" not in session:
         return redirect("/login")
     yo = session["usuario"]
     if quien != yo:
@@ -250,7 +230,7 @@ def anadir(quien):
 
 @app.route("/aceptar/<quien>")
 def aceptar(quien):
-    if not esta_logueado():
+    if "usuario" not in session:
         return redirect("/login")
     yo = session["usuario"]
     conn = get_db()
@@ -263,7 +243,7 @@ def aceptar(quien):
 
 @app.route("/rechazar/<quien>")
 def rechazar(quien):
-    if not esta_logueado():
+    if "usuario" not in session:
         return redirect("/login")
     yo = session["usuario"]
     conn = get_db()
@@ -272,10 +252,9 @@ def rechazar(quien):
     conn.close()
     return redirect("/amigos")
 
-# --- BLOQUEAR / REPORTAR ---
 @app.route("/bloquear/<quien>")
 def bloquear(quien):
-    if not esta_logueado():
+    if "usuario" not in session:
         return redirect("/login")
     yo = session["usuario"]
     conn = get_db()
@@ -286,7 +265,7 @@ def bloquear(quien):
 
 @app.route("/desbloquear/<quien>")
 def desbloquear(quien):
-    if not esta_logueado():
+    if "usuario" not in session:
         return redirect("/login")
     yo = session["usuario"]
     conn = get_db()
@@ -297,7 +276,7 @@ def desbloquear(quien):
 
 @app.route("/reportar/<quien>")
 def reportar(quien):
-    if not esta_logueado():
+    if "usuario" not in session:
         return redirect("/login")
     yo = session["usuario"]
     conn = get_db()
