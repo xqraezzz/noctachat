@@ -6,19 +6,19 @@
 <title>NoctaChat</title>
 <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { background: #0f0f1a; color: white; font-family: Arial, sans-serif; height: 100vh; display: flex; flex-direction: column; }
-  .top { background: #16213e; padding: 12px 15px; display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid #7c3aed; }
+  body { background: #0f0f1a; color: white; font-family: Arial, sans-serif; }
+  .top { background: #16213e; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #7c3aed; }
   .top b { font-size: 20px; }
-  .top a { color: #c4b5fd; text-decoration: none; font-weight: bold; font-size: 14px; }
+  .top a { color: #c4b5fd; text-decoration: none; font-weight: bold; }
   .tabs { display: flex; background: #1a1a2e; }
-  .tabs a { flex: 1; text-align: center; padding: 12px; color: #aaa; text-decoration: none; font-weight: bold; }
+  .tabs a { flex: 1; text-align: center; padding: 13px 5px; color: #aaa; text-decoration: none; font-weight: bold; font-size: 15px; }
   .tabs a.activo { color: white; background: #7c3aed; }
-  .cont { flex: 1; overflow-y: auto; padding: 15px; }
-  .card { background: #1a1a2e; border: 1px solid #333; padding: 14px; border-radius: 12px; margin-bottom: 12px; display: block; color: white; text-decoration: none; }
+  .cont { max-width: 600px; margin: 0 auto; padding: 16px; }
+  .card { background: #1c1c33; padding: 14px; border-radius: 12px; margin-bottom: 10px; display: block; color: white; text-decoration: none; border: 1px solid #2a2a45; }
   .card b { font-size: 16px; }
-  .card span { color: #aaa; font-size: 13px; }
-  .btn { display: block; background: #7c3aed; color: white; text-align: center; padding: 13px; border-radius: 12px; text-decoration: none; font-weight: bold; margin-bottom: 12px; }
-  h3 { margin: 15px 0 10px 0; color: #c4b5fd; }
+  .card span { color: #999; font-size: 13px; }
+  .btn { display: block; background: #7c3aed; color: white; text-align: center; padding: 12px; border-radius: 12px; text-decoration: none; font-weight: bold; margin-bottom: 10px; }
+  h3 { margin: 18px 0 10px 0; color: #c4b5fd; font-size: 16px; }
 </style>
 </head>
 <body>
@@ -41,7 +41,7 @@
       <a href="/grupo/{{ g }}" class="card"><b>👥 {{ g }}</b><br><span>Toca para entrar</span></a>
     {% endfor %}
   {% else %}
-    <p style="color:#888;">Aún no tienes grupos. Crea uno arriba.</p>
+    <p style="color:#888; font-size:14px;">Aún no tienes grupos.</p>
   {% endif %}
   <a href="/crear_grupo" class="btn">+ Crear Grupo Nuevo</a>
 
@@ -49,7 +49,7 @@
   {% for creador, sala in salas.items() %}
     <a href="/sala/{{ creador }}" class="card"><b>🏠 {{ sala.nombre }}</b><br><span>De {{ creador }}</span></a>
   {% endfor %}
-  <a href="/crear_sala" class="btn" style="background:#2d2d44;">+ Crear Sala</a>
+  <a href="/crear_sala" class="btn" style="background:#2a2a45;">+ Crear Sala</a>
 
   <h3>Amigos</h3>
   {% for a in mis_amigos %}
