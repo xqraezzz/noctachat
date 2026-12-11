@@ -11,15 +11,11 @@
   .top a { color: #c4b5fd; text-decoration: none; font-weight: bold; }
   .tabs { display: flex; background: #1a1a2e; }
   .tabs a { flex: 1; text-align: center; padding: 12px 2px; color: #aaa; text-decoration: none; font-weight: bold; }
-  .tabs a.activo { color: white; background: #7c3aed; }
   .cont { max-width: 600px; margin: 0 auto; padding: 16px; }
-  .search-box { display: flex; gap: 8px; margin-bottom: 16px; }
-  .search-box input { flex: 1; padding: 13px; border: none; border-radius: 12px; background: #1c1c33; color: white; font-size: 15px; outline: none; border: 1px solid #2a2a45; }
+  .search-box input { width: 100%; padding: 13px; border: none; border-radius: 12px; background: #1c1c33; color: white; font-size: 15px; outline: none; border: 1px solid #2a2a45; }
   .search-box input:focus { border-color: #7c3aed; }
   h3 { color: #a78bfa; margin: 18px 0 10px 0; font-size: 15px; }
   .item { display: flex; justify-content: space-between; align-items: center; background: #1c1c33; padding: 13px; border-radius: 12px; margin-bottom: 10px; }
-  .item b { font-size: 15px; }
-  .item span { color: #999; font-size: 12px; }
   .mini { background: #7c3aed; color: white; padding: 8px 12px; border-radius: 20px; text-decoration: none; font-size: 13px; font-weight: bold; }
   .mini.gris { background: #2a2a45; }
   .mini.rojo { background: #ef4444; }
@@ -42,7 +38,7 @@
   <h3>Solicitudes que te llegaron</h3>
   {% if mis_solicitudes %}
     {% for s in mis_solicitudes %}
-      <div class="item"><div><b>{{ s }}</b><br><span>Quiere ser tu amigo</span></div><div><a href="/aceptar/{{ s }}" class="mini">Aceptar</a> <a href="/rechazar/{{ s }}" class="mini gris">Rechazar</a></div></div>
+      <div class="item"><div><b>{{ s }}</b><br><span style="color:#999; font-size:12px;">Quiere ser tu amigo</span></div><div><a href="/aceptar/{{ s }}" class="mini">Aceptar</a> <a href="/rechazar/{{ s }}" class="mini gris">Rechazar</a></div></div>
     {% endfor %}
   {% else %}
     <p style="color:#777; font-size:13px;">No tienes solicitudes.</p>
@@ -58,13 +54,14 @@
   {% endif %}
 </div>
 
+<script id="datos" type="application/json">
+{"usuarios": {{ usuarios | tojson }}, "mis_amigos": {{ mis_amigos | tojson }}, "yo": {{ usuario | tojson }}}
+</script>
 <script>
-  // Todos los usuarios vienen del servidor pero NO se muestran hasta que buscas
-  var todos = [
-    {% for u in usuarios %}"{{ u }}",{% endfor %}
-  ];
-  var yo = "{{ usuario }}";
-  var misAmigos = [{% for a in mis_amigos %}"{{ a }}",{% endfor %}];
+  var datos = JSON.parse(document.getElementById("datos").textContent);
+  var todos = datos.usuarios;
+  var misAmigos = datos.mis_amigos;
+  var yo = datos.yo;
   var input = document.getElementById("busqueda");
   var resultados = document.getElementById("resultados");
   var ayuda = document.getElementById("ayuda");
@@ -94,7 +91,7 @@
       var boton = yaEsAmigo
         ? '<a href="/privado/'+u+'" class="mini">Chat</a>'
         : '<a href="/anadir/'+u+'" class="mini">+ Añadir</a>';
-      html += '<div class="item"><div><b>'+u+'</b><br><span>'+(yaEsAmigo ? 'Ya es tu amigo' : 'Usuario')+'</span></div><div>'+boton+'</div></div>';
+      html += '<div class="item"><div><b>'+u+'</b><br><span style="color:#999; font-size:12px;">'+(yaEsAmigo ? 'Ya es tu amigo' : 'Usuario')+'</span></div><div>'+boton+'</div></div>';
     });
     resultados.innerHTML = html;
   });

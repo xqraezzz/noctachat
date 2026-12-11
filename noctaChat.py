@@ -1,16 +1,30 @@
 import os, sqlite3, time, urllib.parse
 from flask import Flask, render_template, request, redirect, session, jsonify
+import psycopg2
+import psycopg2.extras
 
 app = Flask(__name__)
-app.secret_key = "noctachat-secreto-123"
+app.secret_key = "noctachat_secreto_123"
+
+DATABASE_URL = os.environ.get("DATABASE_URL")
+USE_PG = bool(DATABASE_URL)
 
 def get_db():
+    if USE_PG:
+        conn = psycopg2.connect(DATABASE_URL, sslmode="require", cursor_factory=psycopg2.extras.RealDictCursor)
+        return conn
     conn = sqlite3.connect("nocta.db")
     conn.row_factory = sqlite3.Row
     return conn
 
 def ex(conn, sql, params=()):
     cur = conn.cursor()
+    if USE_PG:
+        # Postgres usa %s en vez de ?
+        sql = sql.replace("?", "%s")
+        # Arreglar AUTOINCREMENT para Postgres
+        sql = sql.replace("INTEGER PRIMARY KEY AUTOINCREMENT", "SERIAL PRIMARY KEY")
+        sql = sql.replace("AUTOINCREMENT", "")
     cur.execute(sql, params)
     return cur
 
