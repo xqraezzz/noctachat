@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grupos - NoctaChat</title>
+<style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #0b0b14; color: white; font-family: Arial, sans-serif; }
+  .top { background: #151528; padding: 14px; display: flex; justify-content: space-between; border-bottom: 2px solid #7c3aed; }
+  .top a { color: #c4b5fd; text-decoration: none; font-weight: bold; }
+  .tabs { display: flex; background: #1a1a2e; }
+  .tabs a { flex: 1; text-align: center; padding: 12px 2px; color: #aaa; text-decoration: none; font-weight: bold; }
+  .tabs a.activo { color: white; background: #7c3aed; }
+  .cont { max-width: 600px; margin: 0 auto; padding: 16px; }
+  .item { display: block; background: #1c1c33; padding: 14px; border-radius: 12px; margin-bottom: 10px; color: white; text-decoration: none; }
+  .btn { display: block; background: #7c3aed; color: white; text-align: center; padding: 13px; border-radius: 12px; text-decoration: none; font-weight: bold; margin-bottom: 12px; }
+</style>
+</head>
+<body>
+<div class="top"><b>🌙 NoctaChat</b><a href="/logout">Salir</a></div>
+<div class="tabs"><a href="/global">Global</a><a href="/grupos" class="activo">Grupo</a><a href="/chats">Chats</a></div>
+<div class="cont">
+  <a href="/crear_grupo" class="btn">+ Crear Grupo Nuevo</a>
+  <h3 style="color:#a78bfa; margin-bottom:10px;">GRUPOS - Solo tus grupos</h3>
+  {% if grupos %}
+    {% for g in grupos %}
+      <a href="/grupo/{{ g }}" class="item"><b>👥 {{ g }}</b><br><span style="color:#999; font-size:13px;">Toca para entrar</span></a>
+    {% endfor %}
+  {% else %}
+    <p style="color:#888;">Aún no tienes grupos. Crea uno arriba.</p>
+  {% endif %}
+</div>
+</body>
+</html>

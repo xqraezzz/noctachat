@@ -51,7 +51,7 @@ def login():
         conn.close()
         if fila:
             session["usuario"] = u
-            return redirect("/")
+            return redirect("/global")
         return "Usuario o contraseña incorrectos. <a href='/login'>Volver</a>"
     return render_template("login.html")
 
@@ -71,7 +71,7 @@ def registro():
         conn.commit()
         conn.close()
         session["usuario"] = u
-        return redirect("/")
+        return redirect("/global")
     return render_template("registro.html")
 
 @app.route("/logout")
@@ -83,23 +83,28 @@ def logout():
 def index():
     if "usuario" not in session:
         return redirect("/login")
+    return redirect("/global")
+
+@app.route("/global")
+def global_page():
+    if "usuario" not in session:
+        return redirect("/login")
     yo = session["usuario"]
-    conn = get_db()
-    salas_filas = ex(conn, "SELECT * FROM salas").fetchall()
-    salas = {r["creador"]: {"nombre": r["nombre"]} for r in salas_filas}
-    conn.close()
-    return render_template("index.html", usuario=yo, grupos=mis_grupos(yo), salas=salas, mis_amigos=mis_amigos_list(yo))
+    return render_template("global.html", usuario=yo)
+
+@app.route("/grupos")
+def grupos():
+    if "usuario" not in session:
+        return redirect("/login")
+    yo = session["usuario"]
+    return render_template("grupos.html", usuario=yo, grupos=mis_grupos(yo))
 
 @app.route("/chats")
 def chats():
     if "usuario" not in session:
         return redirect("/login")
     yo = session["usuario"]
-    conn = get_db()
-    salas_filas = ex(conn, "SELECT * FROM salas").fetchall()
-    salas = {r["creador"]: {"nombre": r["nombre"]} for r in salas_filas}
-    conn.close()
-    return render_template("chats.html", usuario=yo, grupos=mis_grupos(yo), salas=salas, mis_amigos=mis_amigos_list(yo))
+    return render_template("chats.html", usuario=yo, mis_amigos=mis_amigos_list(yo))
 
 @app.route("/crear_grupo", methods=["GET", "POST"])
 def crear_grupo():
@@ -152,10 +157,10 @@ def chat_sala(sala_id, titulo, otro=None, tipo=None):
             return redirect("/general1")
         if sala_id == "general2":
             return redirect("/general2")
-        return redirect("/")
+        return redirect("/global")
     mensajes = ex(conn, "SELECT * FROM mensajes WHERE sala=? ORDER BY hora ASC LIMIT 500", (sala_id,)).fetchall()
     conn.close()
-    return render_template("chat.html", usuario=yo, titulo=titulo, mensajes=mensajes, otro=otro, tipo=tipo, grupos=mis_grupos(yo), salas={}, mis_amigos=mis_amigos_list(yo))
+    return render_template("chat.html", usuario=yo, titulo=titulo, mensajes=mensajes, otro=otro, tipo=tipo, grupos=mis_grupos(yo), mis_amigos=mis_amigos_list(yo))
 
 @app.route("/api/mensajes/<path:sala_id>")
 def api_mensajes(sala_id):
@@ -217,7 +222,7 @@ def privado(otro):
         return redirect(f"/privado/{otro}")
     mensajes = ex(conn, "SELECT * FROM mensajes WHERE sala=? ORDER BY hora ASC LIMIT 500", (sala_id,)).fetchall()
     conn.close()
-    return render_template("chat.html", usuario=yo, titulo=f"Chat con {otro}", mensajes=mensajes, otro=otro, tipo="privado", grupos=mis_grupos(yo), salas={}, mis_amigos=mis_amigos_list(yo))
+    return render_template("chat.html", usuario=yo, titulo=f"Chat con {otro}", mensajes=mensajes, otro=otro, tipo="privado", grupos=mis_grupos(yo), mis_amigos=mis_amigos_list(yo))
 
 @app.route("/amigos")
 def amigos():
