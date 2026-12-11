@@ -1,6 +1,46 @@
-<h1>Crear Grupo Privado</h1>
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ titulo }} - NoctaChat</title>
+<style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #0f0f1a; color: white; font-family: Arial, sans-serif; height: 100vh; display: flex; flex-direction: column; }
+  .header { background: #16213e; padding: 12px 15px; display: flex; align-items: center; gap: 10px; border-bottom: 2px solid #7c3aed; }
+  .header a { color: #c4b5fd; text-decoration: none; font-weight: bold; }
+  .header h2 { flex: 1; font-size: 17px; }
+  .mensajes { flex: 1; overflow-y: auto; padding: 15px; display: flex; flex-direction: column; gap: 10px; }
+  .msg { background: #1a1a2e; border: 1px solid #333; padding: 10px 12px; border-radius: 12px; max-width: 85%; }
+  .msg.mio { background: #7c3aed; margin-left: auto; }
+  .msg b { color: #c4b5fd; font-size: 13px; }
+  .msg.mio b { color: white; }
+  form { display: flex; gap: 8px; padding: 12px; background: #16213e; }
+  input { flex: 1; padding: 12px; border: none; border-radius: 12px; background: #2d2d44; color: white; font-size: 15px; outline: none; }
+  button { background: #7c3aed; color: white; border: none; padding: 12px 18px; border-radius: 12px; font-weight: bold; cursor: pointer; }
+</style>
+</head>
+<body>
+<div class="header">
+  <a href="/">← Volver</a>
+  <h2>👥 {{ titulo }}</h2>
+</div>
+<div class="mensajes" id="msgs">
+  {% for m in mensajes %}
+    <div class="msg {% if m.usuario == usuario %}mio{% endif %}"><b>{{ m.usuario }}</b><br>{{ m.texto }}</div>
+  {% endfor %}
+  {% if not mensajes %}
+    <p style="color:#888; text-align:center; margin-top:20px;">Aún no hay mensajes en este grupo. ¡Sé el primero!</p>
+  {% endif %}
+</div>
 <form method="POST">
-  Nombre del grupo: <input name="nombre" required><br><br>
-  <button>Crear grupo</button>
+  <input type="text" name="texto" placeholder="Escribe algo en el grupo..." required autocomplete="off" maxlength="500">
+  <button type="submit">Enviar</button>
 </form>
-<a href="/">Volver</a>
+<script>
+  var d = document.getElementById("msgs");
+  d.scrollTop = d.scrollHeight;
+  setTimeout(function(){ location.reload(); }, 5000);
+</script>
+</body>
+</html>
