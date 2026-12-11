@@ -1,0 +1,35 @@
+<style>
+  body { background: #1a1a2e; color: white; font-family: Arial; text-align: center; padding: 20px; }
+  h1 { color: #a78bfa; } h2 { color: #c4b5fd; }
+  button { background: #7c3aed; color: white; border: none; padding: 10px 16px; border-radius: 10px; cursor: pointer; margin: 4px; }
+  .verde { background: #16a34a; } .rojo { background: #dc2626; }
+  a { color: white; text-decoration: none; }
+</style>
+<a href="/">← Volver</a>
+<h1>👥 Amigos</h1>
+<p>Conectado como: <b>{{ usuario }}</b></p>
+
+<h2>🔔 Solicitudes pendientes</h2>
+{% if mis_solicitudes %}
+  {% for s in mis_solicitudes %}
+    <p>{{ s }} te quiere añadir <a href="/aceptar/{{ s }}"><button class="verde">Aceptar</button></a> <a href="/rechazar/{{ s }}"><button class="rojo">Rechazar</button></a></p>
+  {% endfor %}
+{% else %}
+  <p>No tienes solicitudes.</p>
+{% endif %}
+
+<h2>✅ Mis Amigos</h2>
+{% if mis_amigos %}
+  {% for a in mis_amigos %}
+    <p>{{ a }} <a href="/privado/{{ a }}"><button>💬 Hablar</button></a></p>
+  {% endfor %}
+{% else %}
+  <p>Aún no tienes amigos.</p>
+{% endif %}
+
+<h2>🔍 Todos los usuarios</h2>
+{% for u in usuarios %}
+  {% if u != usuario and u not in mis_amigos %}
+    <p>{{ u }} <a href="/anadir/{{ u }}"><button>+ Añadir amigo</button></a></p>
+  {% endif %}
+{% endfor %}

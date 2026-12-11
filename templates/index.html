@@ -1,0 +1,39 @@
+<style>
+  body { background: #1a1a2e; color: white; font-family: Arial; text-align: center; padding: 20px; }
+  h1 { color: #a78bfa; font-size: 40px; }
+  h2 { color: #c4b5fd; }
+  h3 { color: #e9d5ff; margin-top: 30px; border-top: 1px solid #444; padding-top: 15px; }
+  button { background: #7c3aed; color: white; border: none; padding: 12px 20px; border-radius: 10px; font-size: 16px; cursor: pointer; width: 90%; max-width: 350px; }
+  button:hover { background: #6d28d9; }
+  a { color: white; text-decoration: none; }
+  .verde { background: #16a34a; }
+</style>
+
+<h1>🌙 NoctaChat</h1>
+<p>Conectado como: <b>{{ usuario }}</b> | <a href="/logout">Salir</a></p>
+<h2>Chats | General | Grupos</h2>
+
+<h3>--- Amigos / Privados ---</h3>
+{% if mis_solicitudes %}
+  <p>🔔 Tienes {{ mis_solicitudes|length }} solicitud(es) pendiente(s)</p>
+{% endif %}
+<a href="/amigos"><button class="verde">👥 Mis Amigos / Añadir Amigos</button></a><br><br>
+{% for a in mis_amigos %}
+  <a href="/privado/{{ a }}"><button>💬 Hablar con {{ a }}</button></a><br><br>
+{% endfor %}
+
+<h3>--- General ---</h3>
+<a href="/general1"><button>💬 Entrar a General 1</button></a><br><br>
+<a href="/general2"><button>💬 Entrar a General 2</button></a><br><br>
+
+<h3>--- Grupos Privados ---</h3>
+{% for nombre in grupos %}
+  <a href="/grupo/{{ nombre }}"><button>👥 Grupo: {{ nombre }}</button></a><br><br>
+{% endfor %}
+<a href="/crear_grupo"><button>+ Crear Grupo Privado</button></a><br><br>
+
+<h3>--- Salas Grandes ---</h3>
+{% for creador, sala in salas.items() %}
+  <a href="/sala/{{ creador }}"><button>🏠 Sala de {{ creador }}: {{ sala.nombre }}</button></a><br><br>
+{% endfor %}
+<a href="/crear_sala"><button>+ Crear mi Sala Grande (solo 1)</button></a><br><br>

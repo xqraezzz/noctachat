@@ -1,0 +1,36 @@
+<style>
+  body { background: #1a1a2e; color: white; font-family: Arial; margin: 0; padding: 20px; }
+  h1 { color: #a78bfa; text-align: center; }
+  a { color: #c4b5fd; text-decoration: none; }
+  .caja { max-width: 600px; margin: 0 auto; }
+  .mensaje { background: #2d2d44; padding: 10px 15px; border-radius: 12px; margin-bottom: 10px; }
+  .mensaje b { color: #a78bfa; }
+  .mensaje.mio { background: #7c3aed; text-align: right; }
+  .mensaje.mio b { color: white; }
+  form { display: flex; gap: 10px; margin-top: 20px; position: sticky; bottom: 10px; }
+  input { flex: 1; padding: 12px; border-radius: 10px; border: none; background: #2d2d44; color: white; font-size: 16px; }
+  button { background: #7c3aed; color: white; border: none; padding: 12px 20px; border-radius: 10px; font-size: 16px; cursor: pointer; }
+</style>
+
+<div class="caja">
+  <a href="/">← Volver</a>
+  <h1>{{ nombre }}</h1>
+  <p style="text-align:center;">Conectado como: <b>{{ usuario }}</b></p>
+
+  {% for m in lista %}
+    {% if m.usuario == usuario %}
+      <div class="mensaje mio"><b>Tú:</b> {{ m.texto }}</div>
+    {% else %}
+      <div class="mensaje"><b>{{ m.usuario }}:</b> {{ m.texto }}</div>
+    {% endif %}
+  {% endfor %}
+
+  {% if not lista %}
+    <p style="text-align:center; color:#888;">Aún no hay mensajes. ¡Sé el primero en hablar! 👋</p>
+  {% endif %}
+
+  <form method="POST">
+    <input name="mensaje" placeholder="Escribe tu mensaje..." required autocomplete="off">
+    <button>Enviar</button>
+  </form>
+</div>
