@@ -1,5 +1,5 @@
-import os, sqlite3, time
-from flask import Flask, render_template, request, redirect, session
+import os, sqlite3, time, urllib.parse
+from flask import Flask, render_template, request, redirect, session, jsonify
 
 app = Flask(__name__)
 app.secret_key = "noctachat-secreto-123"
@@ -27,7 +27,6 @@ def init_db():
     ex(conn, "CREATE TABLE IF NOT EXISTS reportes (quien TEXT, por TEXT)")
     conn.commit()
     conn.close()
-
 init_db()
 
 def mis_grupos(usuario):
@@ -106,7 +105,7 @@ def crear_grupo():
             ex(conn, "INSERT OR IGNORE INTO grupo_miembros VALUES (?,?)", (nombre, yo))
             conn.commit()
             conn.close()
-            return redirect(f"/grupo/{nombre}")
+            return redirect("/grupo/" + urllib.parse.quote(nombre))
     return render_template("crear_grupo.html")
 
 @app.route("/crear_sala", methods=["GET", "POST"])
@@ -131,15 +130,14 @@ def chat_sala(sala_id, titulo, otro=None, tipo=None):
     conn = get_db()
     if request.method == "POST":
         texto = request.form.get("texto", "").strip()
-        ultimo = ex(conn, "SELECT hora FROM mensajes WHERE usuario=? ORDER BY hora DESC LIMIT 1", (yo,)).fetchone()
         ahora = time.time()
-        if texto and len(texto) <= 500:
-            if not ultimo or (ahora - ultimo["hora"] > 1.5):
-                ex(conn, "INSERT INTO mensajes VALUES (?,?,?,?)", (sala_id, yo, texto, ahora))
-                conn.commit()
+        # Ya no hay limite de 1.5s que borraba, y limite 2000 no 500
+        if texto and len(texto) <= 2000:
+            ex(conn, "INSERT INTO mensajes VALUES (?,?,?,?)", (sala_id, yo, texto, ahora))
+            conn.commit()
         conn.close()
         if tipo == "grupo":
-            return redirect(f"/grupo/{otro}")
+            return redirect("/grupo/" + urllib.parse.quote(otro))
         if tipo == "sala":
             return redirect(f"/sala/{otro}")
         if sala_id == "general1":
@@ -147,9 +145,22 @@ def chat_sala(sala_id, titulo, otro=None, tipo=None):
         if sala_id == "general2":
             return redirect("/general2")
         return redirect("/")
-    mensajes = ex(conn, "SELECT * FROM mensajes WHERE sala=? ORDER BY hora ASC LIMIT 200", (sala_id,)).fetchall()
+    mensajes = ex(conn, "SELECT * FROM mensajes WHERE sala=? ORDER BY hora ASC LIMIT 500", (sala_id,)).fetchall()
     conn.close()
-    return render_template("chat.html", usuario=yo, titulo=titulo, mensajes=mensajes, otro=otro, tipo=tipo)
+    # Para que index y chat compartan la misma lista lateral
+    return render_template("chat.html", usuario=yo, titulo=titulo, mensajes=mensajes, otro=otro, tipo=tipo, grupos=mis_grupos(yo), salas={}, mis_amigos=mis_amigos_list(yo))
+
+@app.route("/api/mensajes/<path:sala_id>")
+def api_mensajes(sala_id):
+    if "usuario" not in session:
+        return jsonify([])
+    conn = get_db()
+    # Decodificar sala_id para grupos con espacios
+    sala_real = urllib.parse.unquote(sala_id)
+    # Si viene como grupo:Nombre, convertir a grupo:Nombre
+    filas = ex(conn, "SELECT usuario, texto, hora FROM mensajes WHERE sala=? ORDER BY hora ASC LIMIT 500", (sala_real,)).fetchall()
+    conn.close()
+    return jsonify([{"usuario": r["usuario"], "texto": r["texto"], "hora": r["hora"]} for r in filas])
 
 @app.route("/general1", methods=["GET", "POST"])
 def general1():
@@ -159,10 +170,11 @@ def general1():
 def general2():
     return chat_sala("general2", "General 2")
 
-@app.route("/grupo/<nombre>", methods=["GET", "POST"])
+@app.route("/grupo/<path:nombre>", methods=["GET", "POST"])
 def grupo_chat(nombre):
     if "usuario" not in session:
         return redirect("/login")
+    nombre = urllib.parse.unquote(nombre)
     yo = session["usuario"]
     conn = get_db()
     es_miembro = ex(conn, "SELECT * FROM grupo_miembros WHERE grupo=? AND usuario=?", (nombre, yo)).fetchone()
@@ -192,17 +204,15 @@ def privado(otro):
     sala_id = "priv:" + "|".join(sorted([yo, otro]))
     if request.method == "POST":
         texto = request.form.get("texto", "").strip()
-        ultimo = ex(conn, "SELECT hora FROM mensajes WHERE usuario=? ORDER BY hora DESC LIMIT 1", (yo,)).fetchone()
         ahora = time.time()
-        if texto and len(texto) <= 500:
-            if not ultimo or (ahora - ultimo["hora"] > 1.5):
-                ex(conn, "INSERT INTO mensajes VALUES (?,?,?,?)", (sala_id, yo, texto, ahora))
-                conn.commit()
+        if texto and len(texto) <= 2000:
+            ex(conn, "INSERT INTO mensajes VALUES (?,?,?,?)", (sala_id, yo, texto, ahora))
+            conn.commit()
         conn.close()
         return redirect(f"/privado/{otro}")
-    mensajes = ex(conn, "SELECT * FROM mensajes WHERE sala=? ORDER BY hora ASC LIMIT 200", (sala_id,)).fetchall()
+    mensajes = ex(conn, "SELECT * FROM mensajes WHERE sala=? ORDER BY hora ASC LIMIT 500", (sala_id,)).fetchall()
     conn.close()
-    return render_template("chat.html", usuario=yo, titulo=f"Chat con {otro}", mensajes=mensajes, otro=otro, tipo="privado")
+    return render_template("chat.html", usuario=yo, titulo=f"Chat con {otro}", mensajes=mensajes, otro=otro, tipo="privado", grupos=mis_grupos(yo), salas={}, mis_amigos=mis_amigos_list(yo))
 
 @app.route("/amigos")
 def amigos():
