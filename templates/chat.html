@@ -1,36 +1,75 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ nombre }} - NoctaChat</title>
 <style>
-  body { background: #1a1a2e; color: white; font-family: Arial; margin: 0; padding: 20px; }
-  h1 { color: #a78bfa; text-align: center; }
-  a { color: #c4b5fd; text-decoration: none; }
-  .caja { max-width: 600px; margin: 0 auto; }
-  .mensaje { background: #2d2d44; padding: 10px 15px; border-radius: 12px; margin-bottom: 10px; }
-  .mensaje b { color: #a78bfa; }
-  .mensaje.mio { background: #7c3aed; text-align: right; }
-  .mensaje.mio b { color: white; }
-  form { display: flex; gap: 10px; margin-top: 20px; position: sticky; bottom: 10px; }
-  input { flex: 1; padding: 12px; border-radius: 10px; border: none; background: #2d2d44; color: white; font-size: 16px; }
-  button { background: #7c3aed; color: white; border: none; padding: 12px 20px; border-radius: 10px; font-size: 16px; cursor: pointer; }
+    * { box-sizing: border-box; }
+  body { background: #1a1a2e; color: white; font-family: Arial, sans-serif; margin: 0; padding: 0; display: flex; flex-direction: column; height: 100vh; }
+  .header { background: #16213e; padding: 15px; text-align: center; position: sticky; top: 0; }
+  .header h2 { margin: 0; color: #a78bfa; font-size: 20px; }
+  .header p { margin: 5px 0 0 0; font-size: 13px; color: #aaa; }
+  .header a { color: #c4b5fd; text-decoration: none; font-weight: bold; }
+  .chat-box { flex: 1; overflow-y: auto; padding: 15px; display: flex; flex-direction: column; gap: 8px; }
+  .msg { background: #2d2d44; padding: 10px 14px; border-radius: 15px; max-width: 85%; word-wrap: break-word; }
+  .msg.mio { background: #7c3aed; align-self: flex-end; }
+  .msg b { color: #e9d5ff; font-size: 13px; display: block; margin-bottom: 3px; }
+  .msg.mio b { color: #fff; }
+  .vacio { text-align: center; color: #888; margin-top: 40px; }
+  .form-box { background: #16213e; padding: 12px; display: flex; gap: 8px; position: sticky; bottom: 0; }
+  .form-box input { flex: 1; padding: 12px; border: none; border-radius: 20px; background: #2d2d44; color: white; font-size: 16px; outline: none; }
+  .form-box input::placeholder { color: #888; }
+  .form-box button { background: #7c3aed; color: white; border: none; padding: 12px 20px; border-radius: 20px; font-size: 16px; cursor: pointer; font-weight: bold; }
+  .form-box button:disabled { background: #555; cursor: not-allowed; opacity: 0.7; }
 </style>
+</head>
+<body>
 
-<div class="caja">
-  <a href="/">← Volver</a>
-  <h1>{{ nombre }}</h1>
-  <p style="text-align:center;">Conectado como: <b>{{ usuario }}</b></p>
-
-  {% for m in lista %}
-    {% if m.usuario == usuario %}
-      <div class="mensaje mio"><b>Tú:</b> {{ m.texto }}</div>
-    {% else %}
-      <div class="mensaje"><b>{{ m.usuario }}:</b> {{ m.texto }}</div>
-    {% endif %}
-  {% endfor %}
-
-  {% if not lista %}
-    <p style="text-align:center; color:#888;">Aún no hay mensajes. ¡Sé el primero en hablar! 👋</p>
-  {% endif %}
-
-  <form method="POST">
-    <input name="mensaje" placeholder="Escribe tu mensaje..." required autocomplete="off">
-    <button>Enviar</button>
-  </form>
+<div class="header">
+  <h2>{{ nombre }}</h2>
+  <p>Conectado como: <b>{{ usuario }}</b> | <a href="/">← Volver</a></p>
 </div>
+
+<div class="chat-box" id="chatBox">
+  {% if lista %}
+    {% for m in lista %}
+      <div class="msg {% if m['usuario'] == usuario %}mio{% endif %}">
+        <b>{{ m['usuario'] }}</b>
+        {{ m['texto'] }}
+      </div>
+    {% endfor %}
+  {% else %}
+    <p class="vacio">Aún no hay mensajes.<br>¡Sé el primero en escribir! 🌙</p>
+  {% endif %}
+</div>
+
+<form class="form-box" method="POST" action="{{ ruta }}" id="form-chat" onsubmit="return bloquearBoton()">
+  <input type="text" name="mensaje" id="input-msg" placeholder="Escribe un mensaje..." autocomplete="off" required maxlength="500">
+  <button type="submit" id="btn-enviar">Enviar</button>
+</form>
+
+<script>
+  // Bajar abajo del todo al entrar
+  var box = document.getElementById("chatBox");
+  box.scrollTop = box.scrollHeight;
+
+  // Enfocar el input al entrar
+  document.getElementById("input-msg").focus();
+
+  // ANTI-SPAM: Si le das 2 veces, solo manda 1
+  let yaEnviado = false;
+  function bloquearBoton() {
+    if (yaEnviado) return false;
+    let input = document.getElementById("input-msg");
+    if (!input.value.trim()) return false;
+    yaEnviado = true;
+    let btn = document.getElementById("btn-enviar");
+    btn.disabled = true;
+    btn.innerText = "Enviando...";
+    return true;
+  }
+</script>
+
+</body>
+</html>
