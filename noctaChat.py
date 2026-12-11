@@ -87,10 +87,19 @@ def index():
     conn = get_db()
     salas_filas = ex(conn, "SELECT * FROM salas").fetchall()
     salas = {r["creador"]: {"nombre": r["nombre"]} for r in salas_filas}
-    soli = ex(conn, "SELECT de FROM solicitudes WHERE para=?", (yo,)).fetchall()
-    bloqueados = ex(conn, "SELECT bloqueado FROM bloqueados WHERE yo=?", (yo,)).fetchall()
     conn.close()
-    return render_template("index.html", usuario=yo, grupos=mis_grupos(yo), salas=salas, mis_amigos=mis_amigos_list(yo), mis_solicitudes=[r["de"] for r in soli], bloqueados=[r["bloqueado"] for r in bloqueados])
+    return render_template("index.html", usuario=yo, grupos=mis_grupos(yo), salas=salas, mis_amigos=mis_amigos_list(yo))
+
+@app.route("/chats")
+def chats():
+    if "usuario" not in session:
+        return redirect("/login")
+    yo = session["usuario"]
+    conn = get_db()
+    salas_filas = ex(conn, "SELECT * FROM salas").fetchall()
+    salas = {r["creador"]: {"nombre": r["nombre"]} for r in salas_filas}
+    conn.close()
+    return render_template("chats.html", usuario=yo, grupos=mis_grupos(yo), salas=salas, mis_amigos=mis_amigos_list(yo))
 
 @app.route("/crear_grupo", methods=["GET", "POST"])
 def crear_grupo():
@@ -131,7 +140,6 @@ def chat_sala(sala_id, titulo, otro=None, tipo=None):
     if request.method == "POST":
         texto = request.form.get("texto", "").strip()
         ahora = time.time()
-        # Ya no hay limite de 1.5s que borraba, y limite 2000 no 500
         if texto and len(texto) <= 2000:
             ex(conn, "INSERT INTO mensajes VALUES (?,?,?,?)", (sala_id, yo, texto, ahora))
             conn.commit()
@@ -147,7 +155,6 @@ def chat_sala(sala_id, titulo, otro=None, tipo=None):
         return redirect("/")
     mensajes = ex(conn, "SELECT * FROM mensajes WHERE sala=? ORDER BY hora ASC LIMIT 500", (sala_id,)).fetchall()
     conn.close()
-    # Para que index y chat compartan la misma lista lateral
     return render_template("chat.html", usuario=yo, titulo=titulo, mensajes=mensajes, otro=otro, tipo=tipo, grupos=mis_grupos(yo), salas={}, mis_amigos=mis_amigos_list(yo))
 
 @app.route("/api/mensajes/<path:sala_id>")
@@ -155,9 +162,7 @@ def api_mensajes(sala_id):
     if "usuario" not in session:
         return jsonify([])
     conn = get_db()
-    # Decodificar sala_id para grupos con espacios
     sala_real = urllib.parse.unquote(sala_id)
-    # Si viene como grupo:Nombre, convertir a grupo:Nombre
     filas = ex(conn, "SELECT usuario, texto, hora FROM mensajes WHERE sala=? ORDER BY hora ASC LIMIT 500", (sala_real,)).fetchall()
     conn.close()
     return jsonify([{"usuario": r["usuario"], "texto": r["texto"], "hora": r["hora"]} for r in filas])

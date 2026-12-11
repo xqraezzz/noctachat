@@ -39,9 +39,9 @@
   <span style="font-size:13px; color:#aaa;">{{ usuario }}</span>
 </div>
 <div class="tabs">
-  <a href="/general1" class="{% if tipo != 'grupo' and tipo != 'privado' %}activo{% endif %}">Global</a>
-  <a href="/" class="{% if tipo == 'grupo' %}activo{% endif %}">Grupo</a>
-  <a href="/amigos" class="{% if tipo == 'privado' %}activo{% endif %}">Chats</a>
+  <a href="/general1">Global</a>
+  <a href="/crear_grupo">Grupo</a>
+  <a href="/chats">Chats</a>
 </div>
 <div class="main">
   <div class="side">
@@ -78,7 +78,6 @@
   var msgs = document.getElementById("msgs");
   var input = document.getElementById("input");
   var count = document.getElementById("count");
-  // Guardar borrador para que NUNCA se borre aunque recargues
   var clave = "borrador-" + window.location.pathname;
   input.value = localStorage.getItem(clave) || "";
   function actualizarCount(){ count.textContent = input.value.length; }
@@ -89,15 +88,11 @@
     input.style.height = "auto";
     input.style.height = Math.min(input.scrollHeight, 120) + "px";
   });
-  // Enter envia, Shift+Enter salto de linea
   input.addEventListener("keydown", function(e){
     if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); document.getElementById("form").submit(); }
   });
   document.getElementById("form").addEventListener("submit", function(){ localStorage.removeItem(clave); });
   msgs.scrollTop = msgs.scrollHeight;
-  // Actualizar mensajes SIN borrar lo que escribes - antes era location.reload() y por eso se borraba
-  var salaId = "{{ 'grupo:' + otro if tipo == 'grupo' else ('priv:' + usuario + '|' + otro if tipo == 'privado' else titulo) }}";
-  // Para General y Sala usamos el titulo como clave simple, para grupo/privado usamos api correcta
   async function refrescar(){
     try{
       var url = "";
@@ -116,7 +111,6 @@
       var html = "";
       datos.forEach(function(m){
         var clase = m.usuario === yo ? "msg mio" : "msg";
-        // escapar html para que no se rompa con < >
         var t = m.texto.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
         html += '<div class="'+clase+'"><b>'+m.usuario+'</b><div>'+t+'</div></div>';
       });
