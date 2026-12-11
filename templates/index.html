@@ -6,120 +6,55 @@
 <title>NoctaChat</title>
 <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { background: #0f0f1a; color: white; font-family: Arial, sans-serif; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
-  .topbar { background: #16213e; display: flex; border-bottom: 2px solid #7c3aed; height: 55px; }
-  .topbar button { flex: 1; background: transparent; border: none; color: #aaa; font-weight: bold; font-size: 16px; cursor: pointer; }
-  .topbar button.activo { background: #1a1a2e; color: white; border-bottom: 3px solid #a78bfa; }
-  .main { display: flex; flex: 1; overflow: hidden; }
-  .sidebar { width: 280px; background: #1a1a2e; border-right: 1px solid #333; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
-  .sidebar h3 { color: #a78bfa; font-size: 14px; padding: 10px 5px 5px 5px; }
-  .sidebar a { display: block; background: #2d2d44; color: white; text-decoration: none; padding: 12px; border-radius: 10px; font-size: 15px; }
-  .sidebar a:hover { background: #7c3aed; }
-  .sidebar a.crear { background: #16213e; border: 1px dashed #7c3aed; text-align: center; color: #c4b5fd; }
-  .perfil { margin-top: auto; background: #16213e; padding: 12px; border-radius: 10px; font-size: 13px; }
-  .perfil b { color: #a78bfa; }
-  .content { flex: 1; background: #0f0f1a; display: flex; flex-direction: column; padding: 20px; overflow-y: auto; }
-  .content h1 { color: #a78bfa; font-size: 32px; }
-  .content p { color: #aaa; margin-top: 8px; }
-  .card { background: #1a1a2e; border: 1px solid #333; border-radius: 15px; padding: 18px; margin-top: 18px; }
-  @media (max-width: 700px) { .sidebar { width: 160px; } .content h1 { font-size: 24px; } }
+  body { background: #0f0f1a; color: white; font-family: Arial, sans-serif; height: 100vh; display: flex; flex-direction: column; }
+  .top { background: #16213e; padding: 12px 15px; display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid #7c3aed; }
+  .top b { font-size: 20px; }
+  .top a { color: #c4b5fd; text-decoration: none; font-weight: bold; font-size: 14px; }
+  .tabs { display: flex; background: #1a1a2e; }
+  .tabs a { flex: 1; text-align: center; padding: 12px; color: #aaa; text-decoration: none; font-weight: bold; }
+  .tabs a.activo { color: white; background: #7c3aed; }
+  .cont { flex: 1; overflow-y: auto; padding: 15px; }
+  .card { background: #1a1a2e; border: 1px solid #333; padding: 14px; border-radius: 12px; margin-bottom: 12px; display: block; color: white; text-decoration: none; }
+  .card b { font-size: 16px; }
+  .card span { color: #aaa; font-size: 13px; }
+  .btn { display: block; background: #7c3aed; color: white; text-align: center; padding: 13px; border-radius: 12px; text-decoration: none; font-weight: bold; margin-bottom: 12px; }
+  h3 { margin: 15px 0 10px 0; color: #c4b5fd; }
 </style>
 </head>
 <body>
-
-<!-- ARRIBA - Ahora son botones, no links -->
-<div class="topbar">
-  <button id="btn-global" class="activo" onclick="mostrar('global')">Global</button>
-  <button id="btn-grupo" onclick="mostrar('grupo')">Grupo</button>
-  <button id="btn-chats" onclick="mostrar('chats')">Chats</button>
+<div class="top">
+  <b>🌙 NoctaChat</b>
+  <span>{{ usuario }} | <a href="/logout">Salir</a></span>
 </div>
-
-<div class="main">
-  <div class="sidebar">
-
-    <!-- SECCION GLOBAL - solo se ve si estás en Global -->
-    <div id="sec-global">
-      <h3>🌍 GLOBAL</h3>
-      <a href="/general1">💬 General 1</a>
-      <a href="/general2">💬 General 2</a>
-      <h3>🏠 SALAS GRANDES</h3>
-      {% for creador, sala in salas.items() %}
-        <a href="/sala/{{ creador }}">🏠 {{ sala.nombre }}</a>
-      {% endfor %}
-      <a href="/crear_sala" class="crear">+ Crear mi Sala</a>
-    </div>
-
-    <!-- SECCION GRUPO - solo se ve si estás en Grupo -->
-    <div id="sec-grupo" style="display:none;">
-      <h3>👥 MIS GRUPOS</h3>
-      {% for nombre in grupos %}
-        <a href="/grupo/{{ nombre }}">👥 {{ nombre }}</a>
-      {% endfor %}
-      {% if not grupos %}
-        <p style="color:#888; font-size:13px; padding:5px;">Aún no tienes grupos.<br>Crea uno abajo.</p>
-      {% endif %}
-      <a href="/crear_grupo" class="crear">+ Crear Grupo</a>
-    </div>
-
-    <!-- SECCION CHATS - solo se ve si estás en Chats -->
-    <div id="sec-chats" style="display:none;">
-      <h3>💬 PRIVADOS</h3>
-      {% for a in mis_amigos %}
-        <a href="/privado/{{ a }}">💬 {{ a }}</a>
-      {% endfor %}
-      {% if not mis_amigos %}
-        <p style="color:#888; font-size:13px; padding:5px;">Aún no tienes amigos.<br>Añade a alguien.</p>
-      {% endif %}
-      <a href="/amigos" class="crear">👥 Mis Amigos / Añadir</a>
-      {% if mis_solicitudes %}
-        <a href="/amigos" style="background:#dc2626;">🔔 {{ mis_solicitudes|length }} solicitud(es)</a>
-      {% endif %}
-    </div>
-
-    <div class="perfil">
-      Conectado como: <b>{{ usuario }}</b><br><br>
-      <a href="/logout" style="background:transparent; padding:0; color:#ff8080; text-decoration:none;">Salir</a>
-    </div>
-  </div>
-
-  <div class="content">
-    <h1 id="titulo-der">🌙 NoctaChat</h1>
-    <p id="texto-der">Elige un chat de la izquierda para empezar a hablar.</p>
-    <div class="card">
-      <h2>¿Cómo va esto?</h2>
-      <p id="ayuda-der">Estás en <b>Global</b>. Aquí están los chats para todo el mundo y las Salas Grandes.</p>
-    </div>
-  </div>
+<div class="tabs">
+  <a href="/" class="activo">Global</a>
+  <a href="/amigos">Amigos</a>
+  <a href="/crear_grupo">+ Grupo</a>
 </div>
+<div class="cont">
+  <a href="/general1" class="card"><b>💬 General 1</b><br><span>Chat de todos</span></a>
+  <a href="/general2" class="card"><b>💬 General 2</b><br><span>Chat de todos 2</span></a>
 
-<script>
-function mostrar(cual) {
-  // Esconder las 3 secciones
-  document.getElementById("sec-global").style.display = "none";
-  document.getElementById("sec-grupo").style.display = "none";
-  document.getElementById("sec-chats").style.display = "none";
+  <h3>Mis Grupos</h3>
+  {% if grupos %}
+    {% for g in grupos %}
+      <a href="/grupo/{{ g }}" class="card"><b>👥 {{ g }}</b><br><span>Toca para entrar</span></a>
+    {% endfor %}
+  {% else %}
+    <p style="color:#888;">Aún no tienes grupos. Crea uno arriba.</p>
+  {% endif %}
+  <a href="/crear_grupo" class="btn">+ Crear Grupo Nuevo</a>
 
-  // Quitar el morado de los 3 botones
-  document.getElementById("btn-global").classList.remove("activo");
-  document.getElementById("btn-grupo").classList.remove("activo");
-  document.getElementById("btn-chats").classList.remove("activo");
+  <h3>Salas</h3>
+  {% for creador, sala in salas.items() %}
+    <a href="/sala/{{ creador }}" class="card"><b>🏠 {{ sala.nombre }}</b><br><span>De {{ creador }}</span></a>
+  {% endfor %}
+  <a href="/crear_sala" class="btn" style="background:#2d2d44;">+ Crear Sala</a>
 
-  // Mostrar solo la que tocaste
-  document.getElementById("sec-" + cual).style.display = "block";
-  document.getElementById("btn-" + cual).classList.add("activo");
-
-  // Cambiar el texto de la derecha
-  if (cual == "global") {
-    document.getElementById("ayuda-der").innerHTML = "Estás en <b>Global</b>. Aquí están los chats para todo el mundo y las Salas Grandes.";
-  }
-  if (cual == "grupo") {
-    document.getElementById("ayuda-der").innerHTML = "Estás en <b>Grupo</b>. Aquí solo salen tus grupos privados. Crea uno y habla con tu gente.";
-  }
-  if (cual == "chats") {
-    document.getElementById("ayuda-der").innerHTML = "Estás en <b>Chats</b>. Aquí solo salen tus chats privados con tus amigos.";
-  }
-}
-</script>
-
+  <h3>Amigos</h3>
+  {% for a in mis_amigos %}
+    <a href="/privado/{{ a }}" class="card"><b>🟢 {{ a }}</b><br><span>Chat privado</span></a>
+  {% endfor %}
+</div>
 </body>
 </html>
