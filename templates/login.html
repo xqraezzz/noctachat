@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NOCTA - Iniciar sesión</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,Arial,sans-serif}
+  body{background:#0b0714;color:white;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px}
+  .card{width:100%;max-width:420px;background:#17102a;border:1px solid #2d1b4d;border-radius:20px;padding:28px 24px;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+  .logo{font-size:52px;margin-bottom:4px}
+  h1{font-size:32px;letter-spacing:3px}
+  h1 span{color:#a855f7}
+  .sub{color:#b8a8d9;font-size:14px;margin:8px 0 22px}
+  label{display:block;text-align:left;font-size:13px;color:#cbb9e8;margin:14px 0 6px}
+  input{width:100%;padding:14px 14px;border-radius:12px;border:1px solid #3a2761;background:#0f0a1f;color:white;font-size:16px;outline:none}
+  input:focus{border-color:#a855f7}
+  button{width:100%;margin-top:22px;padding:15px;border:0;border-radius:12px;background:#a855f7;color:white;font-size:17px;font-weight:700;cursor:pointer}
+  button:active{transform:scale(.98)}
+  .links{margin-top:18px;font-size:14px;color:#b8a8d9}
+  .links a{color:#c084fc;text-decoration:none;font-weight:600}
+  /* En PC, la tarjeta se ve más grande y centrada */
+  @media(min-width:768px){
+    .card{padding:36px 32px;max-width:440px}
+    h1{font-size:36px}
+  }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="logo">🌙</div>
+    <h1>NOCTA<span>CHAT</span></h1>
+    <p class="sub">Donde la noche habla</p>
+    <form method="POST" action="/login">
+      <label>Usuario</label>
+      <input name="usuario" placeholder="Tu usuario, ej: cain" required>
+      <label>Contraseña</label>
+      <input name="clave" type="password" placeholder="••••••••" required>
+      <button type="submit">Entrar a Nocta</button>
+    </form>
+    <p class="links">¿No tienes cuenta? <a href="/registro">Crear cuenta</a></p>
+  </div>
+</body>
+</html>
