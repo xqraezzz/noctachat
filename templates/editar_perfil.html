@@ -8,16 +8,26 @@ label{color:#a78bfa;font-size:12px;text-transform:uppercase;display:block;margin
 input,textarea,select{width:100%;padding:13px;border:none;border-radius:12px;background:#2d2d44;color:#fff;font-size:16px;outline:none}
 textarea{resize:none;min-height:80px}
 button{width:100%;padding:13px;border:none;border-radius:12px;background:#7c3aed;color:#fff;font-size:16px;font-weight:bold;cursor:pointer;margin-top:16px}
-.foto{width:90px;height:90px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:44px;margin:10px auto;border:3px solid #7c3aed}
+.foto{width:90px;height:90px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:44px;margin:10px auto;border:3px solid #7c3aed;overflow:hidden}
+.foto img{width:100%;height:100%;object-fit:cover}
+.hint{color:#888;font-size:12px;margin-top:4px}
 </style></head>
 <body>
 <div class="top"><a href="/perfil">← Volver</a><h2>🌙 Editar Perfil</h2></div>
 <div class="cont">
-<div class="foto" style="background:{{ perfil.color }}">{{ perfil.emoji }}</div>
+<div class="foto" style="background:{{ perfil.color }}">{% if perfil.foto_url %}<img src="{{ perfil.foto_url }}">{% else %}{{ perfil.emoji }}{% endif %}</div>
 <form method="POST">
 <label>Tu bio</label>
 <textarea name="bio" maxlength="200" placeholder="Escribe algo sobre ti...">{{ perfil.bio }}</textarea>
-<label>Emoji de tu foto</label>
+<label>Estado</label>
+<select name="estado">
+<option value="En línea" {% if perfil.estado == 'En línea' %}selected{% endif %}>🟢 En línea</option>
+<option value="Ocupado" {% if perfil.estado == 'Ocupado' %}selected{% endif %}>🟠 Ocupado</option>
+<option value="No molestar" {% if perfil.estado == 'No molestar' %}selected{% endif %}>🔴 No molestar</option>
+<option value="Dormido" {% if perfil.estado == 'Dormido' %}selected{% endif %}>🌙 Dormido</option>
+<option value="Jugando" {% if perfil.estado == 'Jugando' %}selected{% endif %}>🎮 Jugando</option>
+</select>
+<label>Emoji de tu foto (si no pones link)</label>
 <select name="emoji">
 <option value="🌙" {% if perfil.emoji == '🌙' %}selected{% endif %}>🌙 Luna</option>
 <option value="🔥" {% if perfil.emoji == '🔥' %}selected{% endif %}>🔥 Fuego</option>
@@ -27,9 +37,16 @@ button{width:100%;padding:13px;border:none;border-radius:12px;background:#7c3aed
 <option value="🎵" {% if perfil.emoji == '🎵' %}selected{% endif %}>🎵 Música</option>
 <option value="🐱" {% if perfil.emoji == '🐱' %}selected{% endif %}>🐱 Gato</option>
 <option value="👑" {% if perfil.emoji == '👑' %}selected{% endif %}>👑 Rey</option>
+<option value="😈" {% if perfil.emoji == '😈' %}selected{% endif %}>😈 Travieso</option>
+<option value="💎" {% if perfil.emoji == '💎' %}selected{% endif %}>💎 Diamante</option>
 </select>
+<label>Foto por link (opcional)</label>
+<input name="foto_url" placeholder="https://..." value="{{ perfil.foto_url }}">
+<p class="hint">Pega un link de imagen https:// - si lo dejas vacío, usa tu emoji.</p>
 <label>Color de tu foto</label>
 <input type="color" name="color" value="{{ perfil.color }}">
+<label>Color de tu banner</label>
+<input type="color" name="banner" value="{{ perfil.banner }}">
 <button type="submit">Guardar perfil</button>
 </form>
 </div></body></html>

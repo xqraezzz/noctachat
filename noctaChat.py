@@ -39,8 +39,15 @@ def init_db():
     ex(conn, "CREATE TABLE IF NOT EXISTS solicitudes (de TEXT, para TEXT, PRIMARY KEY (de, para))")
     ex(conn, "CREATE TABLE IF NOT EXISTS bloqueados (yo TEXT, bloqueado TEXT, PRIMARY KEY (yo, bloqueado))")
     ex(conn, f"CREATE TABLE IF NOT EXISTS reportes ({id_reportes}, de TEXT, contra TEXT, motivo TEXT, fecha TEXT)")
-    ex(conn, "CREATE TABLE IF NOT EXISTS perfiles (usuario TEXT PRIMARY KEY, bio TEXT, color TEXT, emoji TEXT)")
+    ex(conn, "CREATE TABLE IF NOT EXISTS perfiles (usuario TEXT PRIMARY KEY, bio TEXT, color TEXT, emoji TEXT, estado TEXT, foto_url TEXT, banner TEXT)")
     conn.commit()
+    # Migracion suave: si tu tabla perfiles ya existia sin las columnas nuevas, las añade sin borrar nada
+    for col, tipo in [("estado","TEXT"),("foto_url","TEXT"),("banner","TEXT")]:
+        try:
+            ex(conn, f"ALTER TABLE perfiles ADD COLUMN {col} {tipo}")
+            conn.commit()
+        except Exception:
+            conn.rollback()
     conn.close()
 init_db()
 
@@ -59,10 +66,21 @@ def mis_amigos_list(usuario):
 def get_perfil(usuario):
     conn = get_db()
     p = ex(conn, "SELECT * FROM perfiles WHERE usuario=?", (usuario,)).fetchone()
+    n_amigos = len(ex(conn, "SELECT usuario2 FROM amistades WHERE usuario1=?", (usuario,)).fetchall())
+    n_grupos = len(ex(conn, "SELECT grupo FROM grupo_miembros WHERE usuario=?", (usuario,)).fetchall())
     conn.close()
+    base = {"usuario": usuario, "bio": "Sin bio todavía", "color": "#7c3aed", "emoji": "🌙", "estado": "En línea", "foto_url": "", "banner": "#1a1a2e", "n_amigos": n_amigos, "n_grupos": n_grupos}
     if p:
-        return {"usuario": usuario, "bio": p["bio"] or "", "color": p["color"] or "#7c3aed", "emoji": p["emoji"] or "🌙"}
-    return {"usuario": usuario, "bio": "Sin bio todavía", "color": "#7c3aed", "emoji": "🌙"}
+        try:
+            base["bio"] = p["bio"] or base["bio"]
+            base["color"] = p["color"] or base["color"]
+            base["emoji"] = p["emoji"] or base["emoji"]
+            base["estado"] = p["estado"] or base["estado"]
+            base["foto_url"] = p["foto_url"] or ""
+            base["banner"] = p["banner"] or base["banner"]
+        except Exception:
+            pass
+    return base
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
@@ -91,7 +109,7 @@ def registro():
             conn.close()
             return "Ese usuario ya existe. <a href='/registro'>Volver</a>"
         ex(conn, "INSERT INTO usuarios VALUES (?,?)", (u, c))
-        ex(conn, "INSERT INTO perfiles (usuario, bio, color, emoji) VALUES (?,?,?,?) ON CONFLICT (usuario) DO NOTHING", (u, "Sin bio todavía", "#7c3aed", "🌙"))
+        ex(conn, "INSERT INTO perfiles (usuario, bio, color, emoji, estado, foto_url, banner) VALUES (?,?,?,?,?,?,?) ON CONFLICT (usuario) DO NOTHING", (u, "Sin bio todavía", "#7c3aed", "🌙", "En línea", "", "#1a1a2e"))
         conn.commit()
         conn.close()
         session["usuario"] = u
@@ -132,12 +150,18 @@ def editar_perfil():
         bio = request.form.get("bio", "").strip()[:200]
         color = request.form.get("color", "#7c3aed")
         emoji = request.form.get("emoji", "🌙")
+        estado = request.form.get("estado", "En línea")
+        foto_url = request.form.get("foto_url", "").strip()[:500]
+        banner = request.form.get("banner", "#1a1a2e")
+        # Solo permite links https para que no se rompa la foto
+        if foto_url and not foto_url.startswith("https://"):
+            foto_url = ""
         conn = get_db()
         existe = ex(conn, "SELECT * FROM perfiles WHERE usuario=?", (yo,)).fetchone()
         if existe:
-            ex(conn, "UPDATE perfiles SET bio=?, color=?, emoji=? WHERE usuario=?", (bio, color, emoji, yo))
+            ex(conn, "UPDATE perfiles SET bio=?, color=?, emoji=?, estado=?, foto_url=?, banner=? WHERE usuario=?", (bio, color, emoji, estado, foto_url, banner, yo))
         else:
-            ex(conn, "INSERT INTO perfiles (usuario, bio, color, emoji) VALUES (?,?,?,?)", (yo, bio, color, emoji))
+            ex(conn, "INSERT INTO perfiles (usuario, bio, color, emoji, estado, foto_url, banner) VALUES (?,?,?,?,?,?,?)", (yo, bio, color, emoji, estado, foto_url, banner))
         conn.commit()
         conn.close()
         return redirect("/perfil")
