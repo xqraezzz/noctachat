@@ -41,7 +41,6 @@ def init_db():
     ex(conn, f"CREATE TABLE IF NOT EXISTS reportes ({id_reportes}, de TEXT, contra TEXT, motivo TEXT, fecha TEXT)")
     ex(conn, "CREATE TABLE IF NOT EXISTS perfiles (usuario TEXT PRIMARY KEY, bio TEXT, color TEXT, emoji TEXT, estado TEXT, foto_url TEXT, banner TEXT)")
     conn.commit()
-    # Migracion suave: si tu tabla perfiles ya existia sin las columnas nuevas, las añade sin borrar nada
     for col, tipo in [("estado","TEXT"),("foto_url","TEXT"),("banner","TEXT")]:
         try:
             ex(conn, f"ALTER TABLE perfiles ADD COLUMN {col} {tipo}")
@@ -81,6 +80,19 @@ def get_perfil(usuario):
         except Exception:
             pass
     return base
+
+def get_all_perfiles():
+    # Devuelve un diccionario {usuario: perfil} para usar en las listas y chats
+    conn = get_db()
+    filas = ex(conn, "SELECT * FROM perfiles").fetchall()
+    conn.close()
+    d = {}
+    for r in filas:
+        try:
+            d[r["usuario"]] = {"color": r["color"] or "#7c3aed", "emoji": r["emoji"] or "🌙", "foto_url": r["foto_url"] or "", "estado": r["estado"] or "En línea"}
+        except Exception:
+            pass
+    return d
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
@@ -153,7 +165,6 @@ def editar_perfil():
         estado = request.form.get("estado", "En línea")
         foto_url = request.form.get("foto_url", "").strip()[:500]
         banner = request.form.get("banner", "#1a1a2e")
-        # Solo permite links https para que no se rompa la foto
         if foto_url and not foto_url.startswith("https://"):
             foto_url = ""
         conn = get_db()
@@ -171,21 +182,21 @@ def editar_perfil():
 def global_page():
     if "usuario" not in session:
         return redirect("/login")
-    return render_template("global.html", usuario=session["usuario"])
+    return render_template("global.html", usuario=session["usuario"], perfiles=get_all_perfiles())
 
 @app.route("/grupos")
 def grupos():
     if "usuario" not in session:
         return redirect("/login")
     yo = session["usuario"]
-    return render_template("grupos.html", usuario=yo, grupos=mis_grupos(yo))
+    return render_template("grupos.html", usuario=yo, grupos=mis_grupos(yo), perfiles=get_all_perfiles())
 
 @app.route("/chats")
 def chats():
     if "usuario" not in session:
         return redirect("/login")
     yo = session["usuario"]
-    return render_template("chats.html", usuario=yo, mis_amigos=mis_amigos_list(yo))
+    return render_template("chats.html", usuario=yo, mis_amigos=mis_amigos_list(yo), perfiles=get_all_perfiles())
 
 @app.route("/crear_grupo", methods=["GET", "POST"])
 def crear_grupo():
@@ -240,7 +251,7 @@ def chat_sala(sala_id, titulo, otro=None, tipo=None):
         return redirect("/global")
     mensajes = ex(conn, "SELECT * FROM mensajes WHERE sala=? ORDER BY id ASC LIMIT 500", (sala_id,)).fetchall()
     conn.close()
-    return render_template("chat.html", usuario=yo, titulo=titulo, mensajes=mensajes, otro=otro, tipo=tipo, grupos=mis_grupos(yo), mis_amigos=mis_amigos_list(yo))
+    return render_template("chat.html", usuario=yo, titulo=titulo, mensajes=mensajes, otro=otro, tipo=tipo, grupos=mis_grupos(yo), mis_amigos=mis_amigos_list(yo), perfiles=get_all_perfiles(), mi_perfil=get_perfil(yo))
 
 @app.route("/api/mensajes/<path:sala_id>")
 def api_mensajes(sala_id):
@@ -302,7 +313,7 @@ def privado(otro):
         return redirect(f"/privado/{otro}")
     mensajes = ex(conn, "SELECT * FROM mensajes WHERE sala=? ORDER BY id ASC LIMIT 500", (sala_id,)).fetchall()
     conn.close()
-    return render_template("chat.html", usuario=yo, titulo=f"Chat con {otro}", mensajes=mensajes, otro=otro, tipo="privado", grupos=mis_grupos(yo), mis_amigos=mis_amigos_list(yo))
+    return render_template("chat.html", usuario=yo, titulo=f"Chat con {otro}", mensajes=mensajes, otro=otro, tipo="privado", grupos=mis_grupos(yo), mis_amigos=mis_amigos_list(yo), perfiles=get_all_perfiles(), mi_perfil=get_perfil(yo))
 
 @app.route("/amigos")
 def amigos():
@@ -314,7 +325,7 @@ def amigos():
     soli = [r["de"] for r in ex(conn, "SELECT de FROM solicitudes WHERE para=?", (yo,)).fetchall()]
     bloqueados = [r["bloqueado"] for r in ex(conn, "SELECT bloqueado FROM bloqueados WHERE yo=?", (yo,)).fetchall()]
     conn.close()
-    return render_template("amigos.html", usuario=yo, usuarios=usuarios, mis_amigos=mis_amigos_list(yo), mis_solicitudes=soli, bloqueados=bloqueados)
+    return render_template("amigos.html", usuario=yo, usuarios=usuarios, mis_amigos=mis_amigos_list(yo), mis_solicitudes=soli, bloqueados=bloqueados, perfiles=get_all_perfiles())
 
 @app.route("/anadir/<quien>")
 def anadir(quien):
