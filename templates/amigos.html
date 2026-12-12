@@ -1,100 +1,26 @@
 <!DOCTYPE html>
-<html>
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Amigos - NoctaChat</title>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Amigos - NoctaChat</title>
 <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { background: #0b0b14; color: white; font-family: Arial, sans-serif; }
-  .top { background: #151528; padding: 14px; display: flex; justify-content: space-between; border-bottom: 2px solid #7c3aed; }
-  .top a { color: #c4b5fd; text-decoration: none; font-weight: bold; }
-  .tabs { display: flex; background: #1a1a2e; }
-  .tabs a { flex: 1; text-align: center; padding: 12px 2px; color: #aaa; text-decoration: none; font-weight: bold; }
-  .cont { max-width: 600px; margin: 0 auto; padding: 16px; }
-  .search-box input { width: 100%; padding: 13px; border: none; border-radius: 12px; background: #1c1c33; color: white; font-size: 15px; outline: none; border: 1px solid #2a2a45; }
-  .search-box input:focus { border-color: #7c3aed; }
-  h3 { color: #a78bfa; margin: 18px 0 10px 0; font-size: 15px; }
-  .item { display: flex; justify-content: space-between; align-items: center; background: #1c1c33; padding: 13px; border-radius: 12px; margin-bottom: 10px; }
-  .mini { background: #7c3aed; color: white; padding: 8px 12px; border-radius: 20px; text-decoration: none; font-size: 13px; font-weight: bold; }
-  .mini.gris { background: #2a2a45; }
-  .mini.rojo { background: #ef4444; }
-  #sin-resultados { color: #777; text-align: center; padding: 20px; display: none; }
-  #ayuda { color: #777; text-align: center; padding: 20px; font-size: 14px; }
-</style>
-</head>
+*{box-sizing:border-box;margin:0;padding:0}body{background:#0b0b14;color:#fff;font-family:Arial,sans-serif}
+.top{background:#151528;height:56px;padding:0 14px;display:flex;align-items:center;gap:12px;border-bottom:2px solid #7c3aed}.top a{color:#c4b5fd;text-decoration:none;font-weight:bold}.top h2{flex:1}
+.tabs{display:flex;background:#1a1a2e}.tabs a{flex:1;text-align:center;padding:11px 2px;color:#aaa;text-decoration:none;font-weight:bold}.tabs a.activo{color:#fff;background:#7c3aed}
+.cont{max-width:600px;margin:0 auto;padding:16px}.cont h3{color:#a78bfa;margin:18px 0 10px;font-size:13px;text-transform:uppercase}
+.card{background:#1c1c33;padding:14px;border-radius:12px;margin-bottom:10px;display:flex;align-items:center;gap:10px}.card b{flex:1}
+.card a{background:#7c3aed;color:#fff;padding:8px 12px;border-radius:10px;text-decoration:none;font-weight:bold;font-size:13px;white-space:nowrap}
+.card a.gris{background:#2a2a45}.card a.rojo{background:#dc2626}
+</style></head>
 <body>
-<div class="top"><b>🌙 NoctaChat</b><a href="/chats">← Volver a Chats</a></div>
+<div class="top"><a href="/">← Volver</a><h2>🌙 Amigos</h2><span style="color:#aaa;font-size:13px">{{ usuario }}</span></div>
 <div class="tabs"><a href="/global">Global</a><a href="/grupos">Grupo</a><a href="/chats">Chats</a></div>
 <div class="cont">
-  <h3>🔍 Buscar usuarios</h3>
-  <div class="search-box">
-    <input type="text" id="busqueda" placeholder="🔍 Escribe un nombre para buscar..." autocomplete="off">
-  </div>
-  <p id="ayuda">Escribe un nombre arriba para buscar. No se muestra a todos por privacidad.</p>
-  <p id="sin-resultados">No se encontró a nadie con ese nombre.</p>
-  <div id="resultados"></div>
-
-  <h3>Solicitudes que te llegaron</h3>
-  {% if mis_solicitudes %}
-    {% for s in mis_solicitudes %}
-      <div class="item"><div><b>{{ s }}</b><br><span style="color:#999; font-size:12px;">Quiere ser tu amigo</span></div><div><a href="/aceptar/{{ s }}" class="mini">Aceptar</a> <a href="/rechazar/{{ s }}" class="mini gris">Rechazar</a></div></div>
-    {% endfor %}
-  {% else %}
-    <p style="color:#777; font-size:13px;">No tienes solicitudes.</p>
-  {% endif %}
-
-  <h3>Mis Amigos</h3>
-  {% if mis_amigos %}
-    {% for a in mis_amigos %}
-      <div class="item"><div><b>🟢 {{ a }}</b></div><div><a href="/privado/{{ a }}" class="mini">Chat</a> <a href="/bloquear/{{ a }}" class="mini rojo">Bloquear</a></div></div>
-    {% endfor %}
-  {% else %}
-    <p style="color:#777; font-size:13px;">Aún no tienes amigos.</p>
-  {% endif %}
-</div>
-
-<script id="datos" type="application/json">
-{"usuarios": {{ usuarios | tojson }}, "mis_amigos": {{ mis_amigos | tojson }}, "yo": {{ usuario | tojson }}}
-</script>
-<script>
-  var datos = JSON.parse(document.getElementById("datos").textContent);
-  var todos = datos.usuarios;
-  var misAmigos = datos.mis_amigos;
-  var yo = datos.yo;
-  var input = document.getElementById("busqueda");
-  var resultados = document.getElementById("resultados");
-  var ayuda = document.getElementById("ayuda");
-  var sin = document.getElementById("sin-resultados");
-
-  input.addEventListener("input", function(){
-    var q = input.value.toLowerCase().trim();
-    if(q.length === 0){
-      resultados.innerHTML = "";
-      ayuda.style.display = "block";
-      sin.style.display = "none";
-      return;
-    }
-    ayuda.style.display = "none";
-    var filtrados = todos.filter(function(u){
-      return u.toLowerCase().includes(q) && u !== yo;
-    });
-    if(filtrados.length === 0){
-      sin.style.display = "block";
-      resultados.innerHTML = "";
-      return;
-    }
-    sin.style.display = "none";
-    var html = "";
-    filtrados.forEach(function(u){
-      var yaEsAmigo = misAmigos.includes(u);
-      var boton = yaEsAmigo
-        ? '<a href="/privado/'+u+'" class="mini">Chat</a>'
-        : '<a href="/anadir/'+u+'" class="mini">+ Añadir</a>';
-      html += '<div class="item"><div><b>'+u+'</b><br><span style="color:#999; font-size:12px;">'+(yaEsAmigo ? 'Ya es tu amigo' : 'Usuario')+'</span></div><div>'+boton+'</div></div>';
-    });
-    resultados.innerHTML = html;
-  });
-</script>
-</body>
-</html>
+<h3>📩 Solicitudes</h3>
+{% for s in mis_solicitudes %}<div class="card"><b>👤 {{ s }}</b><a href="/aceptar/{{ s }}">Aceptar</a><a href="/rechazar/{{ s }}" class="gris">Rechazar</a></div>{% endfor %}
+{% if not mis_solicitudes %}<p style="color:#888">Sin solicitudes</p>{% endif %}
+<h3>🟢 Mis Amigos</h3>
+{% for a in mis_amigos %}<div class="card"><b>🟢 {{ a }}</b><a href="/privado/{{ a }}">Chat</a><a href="/bloquear/{{ a }}" class="gris">Bloquear</a></div>{% endfor %}
+{% if not mis_amigos %}<p style="color:#888">Sin amigos todavía</p>{% endif %}
+<h3>👥 Todos los usuarios</h3>
+{% for u in usuarios %}{% if u != usuario %}<div class="card"><b>👤 {{ u }}</b><a href="/anadir/{{ u }}">+ Añadir</a></div>{% endif %}{% endfor %}
+<h3>🚫 Bloqueados</h3>
+{% for b in bloqueados %}<div class="card"><b>🚫 {{ b }}</b><a href="/desbloquear/{{ b }}" class="gris">Desbloquear</a></div>{% endfor %}
+</div></body></html>
