@@ -20,9 +20,7 @@ def get_db():
 def ex(conn, sql, params=()):
     cur = conn.cursor()
     if USE_PG:
-        # Postgres usa %s en vez de ?
         sql = sql.replace("?", "%s")
-        # Arreglar AUTOINCREMENT para Postgres
         sql = sql.replace("INTEGER PRIMARY KEY AUTOINCREMENT", "SERIAL PRIMARY KEY")
         sql = sql.replace("AUTOINCREMENT", "")
     cur.execute(sql, params)
@@ -52,9 +50,9 @@ def mis_grupos(usuario):
 
 def mis_amigos_list(usuario):
     conn = get_db()
-    filas = ex(conn, "SELECT amigo FROM amigos WHERE yo=?", (usuario,)).fetchall()
+    filas = ex(conn, "SELECT usuario2 FROM amistades WHERE usuario1=?", (usuario,)).fetchall()
     conn.close()
-    return [r["amigo"] for r in filas]
+    return [r["usuario2"] for r in filas]
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
@@ -130,8 +128,8 @@ def crear_grupo():
         yo = session["usuario"]
         if nombre:
             conn = get_db()
-            ex(conn, "INSERT OR IGNORE INTO grupos VALUES (?,?)", (nombre, yo))
-            ex(conn, "INSERT OR IGNORE INTO grupo_miembros VALUES (?,?)", (nombre, yo))
+            ex(conn, "INSERT INTO grupos (nombre, creador) VALUES (?,?) ON CONFLICT (nombre) DO NOTHING", (nombre, yo))
+            ex(conn, "INSERT INTO grupo_miembros (grupo, usuario) VALUES (?,?) ON CONFLICT (grupo, usuario) DO NOTHING", (nombre, yo))
             conn.commit()
             conn.close()
             return redirect("/grupo/" + urllib.parse.quote(nombre))
@@ -146,7 +144,7 @@ def crear_sala():
         yo = session["usuario"]
         if nombre:
             conn = get_db()
-            ex(conn, "INSERT OR REPLACE INTO salas VALUES (?,?)", (yo, nombre))
+            ex(conn, "INSERT INTO salas (nombre) VALUES (?) ON CONFLICT (nombre) DO NOTHING", (yo,))
             conn.commit()
             conn.close()
             return redirect(f"/sala/{yo}")
@@ -159,9 +157,9 @@ def chat_sala(sala_id, titulo, otro=None, tipo=None):
     conn = get_db()
     if request.method == "POST":
         texto = request.form.get("texto", "").strip()
-        ahora = time.time()
+        ahora = str(time.time())
         if texto and len(texto) <= 2000:
-            ex(conn, "INSERT INTO mensajes VALUES (?,?,?,?)", (sala_id, yo, texto, ahora))
+            ex(conn, "INSERT INTO mensajes (sala, usuario, texto, hora) VALUES (?,?,?,?)", (sala_id, yo, texto, ahora))
             conn.commit()
         conn.close()
         if tipo == "grupo":
@@ -229,9 +227,9 @@ def privado(otro):
     sala_id = "priv:" + "|".join(sorted([yo, otro]))
     if request.method == "POST":
         texto = request.form.get("texto", "").strip()
-        ahora = time.time()
+        ahora = str(time.time())
         if texto and len(texto) <= 2000:
-            ex(conn, "INSERT INTO mensajes VALUES (?,?,?,?)", (sala_id, yo, texto, ahora))
+            ex(conn, "INSERT INTO mensajes (sala, usuario, texto, hora) VALUES (?,?,?,?)", (sala_id, yo, texto, ahora))
             conn.commit()
         conn.close()
         return redirect(f"/privado/{otro}")
@@ -258,7 +256,7 @@ def anadir(quien):
     yo = session["usuario"]
     if quien != yo:
         conn = get_db()
-        ex(conn, "INSERT OR IGNORE INTO solicitudes VALUES (?,?)", (yo, quien))
+        ex(conn, "INSERT INTO solicitudes (de, para) VALUES (?,?) ON CONFLICT (de, para) DO NOTHING", (yo, quien))
         conn.commit()
         conn.close()
     return redirect("/amigos")
@@ -270,8 +268,8 @@ def aceptar(quien):
     yo = session["usuario"]
     conn = get_db()
     ex(conn, "DELETE FROM solicitudes WHERE de=? AND para=?", (quien, yo))
-    ex(conn, "INSERT OR IGNORE INTO amigos VALUES (?,?)", (yo, quien))
-    ex(conn, "INSERT OR IGNORE INTO amigos VALUES (?,?)", (quien, yo))
+    ex(conn, "INSERT INTO amistades (usuario1, usuario2) VALUES (?,?) ON CONFLICT (usuario1, usuario2) DO NOTHING", (yo, quien))
+    ex(conn, "INSERT INTO amistades (usuario1, usuario2) VALUES (?,?) ON CONFLICT (usuario1, usuario2) DO NOTHING", (quien, yo))
     conn.commit()
     conn.close()
     return redirect("/amigos")
@@ -293,7 +291,7 @@ def bloquear(quien):
         return redirect("/login")
     yo = session["usuario"]
     conn = get_db()
-    ex(conn, "INSERT OR IGNORE INTO bloqueados VALUES (?,?)", (yo, quien))
+    ex(conn, "INSERT INTO bloqueados (yo, bloqueado) VALUES (?,?) ON CONFLICT (yo, bloqueado) DO NOTHING", (yo, quien))
     conn.commit()
     conn.close()
     return redirect("/amigos")
@@ -315,7 +313,7 @@ def reportar(quien):
         return redirect("/login")
     yo = session["usuario"]
     conn = get_db()
-    ex(conn, "INSERT INTO reportes VALUES (?,?)", (quien, yo))
+    ex(conn, "INSERT INTO reportes (de, contra, motivo, fecha) VALUES (?,?,?,?)", (yo, quien, "reportado", str(time.time())))
     conn.commit()
     conn.close()
     return redirect("/amigos")
