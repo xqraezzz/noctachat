@@ -633,6 +633,29 @@ def admin_borrar_grupo(nombre):
     conn.commit()
     conn.close()
     return redirect("/admin")
+@app.route("/admin/eliminar/<quien>")
+def admin_eliminar_user(quien):
+    if "usuario" not in session:
+        return redirect("/login")
+    yo = session["usuario"]
+    if get_rol(yo) != "owner":
+        return "Solo el dueño puede eliminar usuarios. <a href='/admin'>Volver</a>"
+    if quien == OWNER_USERNAME:
+        return "No puedes eliminarte a ti mismo, eres el dueño. <a href='/admin'>Volver</a>"
+    conn = get_db()
+    ex(conn, "DELETE FROM usuarios WHERE usuario=?", (quien,))
+    ex(conn, "DELETE FROM perfiles WHERE usuario=?", (quien,))
+    ex(conn, "DELETE FROM roles WHERE usuario=?", (quien,))
+    ex(conn, "DELETE FROM baneos WHERE usuario=?", (quien,))
+    ex(conn, "DELETE FROM amistades WHERE usuario1=? OR usuario2=?", (quien, quien))
+    ex(conn, "DELETE FROM solicitudes WHERE de=? OR para=?", (quien, quien))
+    ex(conn, "DELETE FROM bloqueados WHERE yo=? OR bloqueado=?", (quien, quien))
+    ex(conn, "DELETE FROM grupo_miembros WHERE usuario=?", (quien,))
+    ex(conn, "DELETE FROM mensajes WHERE usuario=?", (quien,))
+    ex(conn, "DELETE FROM reportes WHERE de=? OR contra=?", (quien, quien))
+    conn.commit()
+    conn.close()
+    return redirect("/admin")
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
     app.run(host="0.0.0.0", port=port, debug=True)

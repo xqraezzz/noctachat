@@ -5,8 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Admin - NoctaChat</title>
 <style>
-* { box-sizing: border-box; margin: 0; padding: 0; }
-body { background: #0b0b14; color: #fff; font-family: Arial, sans-serif; }
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+body {
+  background: #0b0b14;
+  color: #fff;
+  font-family: Arial, sans-serif;
+}
 .top {
   background: #151528;
   height: 56px;
@@ -16,9 +24,19 @@ body { background: #0b0b14; color: #fff; font-family: Arial, sans-serif; }
   gap: 12px;
   border-bottom: 2px solid #dc2626;
 }
-.top a { color: #c4b5fd; text-decoration: none; font-weight: bold; }
-.top h2 { flex: 1; }
-.cont { max-width: 800px; margin: 0 auto; padding: 16px; }
+.top a {
+  color: #c4b5fd;
+  text-decoration: none;
+  font-weight: bold;
+}
+.top h2 {
+  flex: 1;
+}
+.cont {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 16px;
+}
 .card {
   background: #1c1c33;
   padding: 14px;
@@ -29,7 +47,10 @@ body { background: #0b0b14; color: #fff; font-family: Arial, sans-serif; }
   gap: 10px;
   flex-wrap: wrap;
 }
-.card b { flex: 1; min-width: 120px; }
+.card b {
+  flex: 1;
+  min-width: 120px;
+}
 .badge {
   display: inline-flex;
   align-items: center;
@@ -46,8 +67,12 @@ body { background: #0b0b14; color: #fff; font-family: Arial, sans-serif; }
   box-shadow: 0 0 8px #3b82f6;
   border: 1px solid #60a5fa;
 }
-.badge.admin { background: linear-gradient(135deg, #7c3aed, #8b5cf6); }
-.badge.mod { background: linear-gradient(135deg, #06b6d4, #22d3ee); }
+.badge.admin {
+  background: linear-gradient(135deg, #7c3aed, #8b5cf6);
+}
+.badge.mod {
+  background: linear-gradient(135deg, #06b6d4, #22d3ee);
+}
 .btn {
   padding: 8px 10px;
   border-radius: 10px;
@@ -57,13 +82,32 @@ body { background: #0b0b14; color: #fff; font-family: Arial, sans-serif; }
   color: #fff;
   white-space: nowrap;
 }
-.btn-admin { background: #8b5cf6; }
-.btn-mod { background: #06b6d4; }
-.btn-user { background: #2a2a45; }
-.btn-ban { background: #dc2626; }
-.btn-sus { background: #f59e0b; }
-.btn-ok { background: #22c55e; }
-h3 { color: #fca5a5; margin: 20px 0 10px; }
+.btn-admin {
+  background: #8b5cf6;
+}
+.btn-mod {
+  background: #06b6d4;
+}
+.btn-user {
+  background: #2a2a45;
+}
+.btn-ban {
+  background: #dc2626;
+}
+.btn-sus {
+  background: #f59e0b;
+}
+.btn-ok {
+  background: #22c55e;
+}
+.btn-del {
+  background: #000;
+  border: 1px solid #dc2626;
+}
+h3 {
+  color: #fca5a5;
+  margin: 20px 0 10px;
+}
 </style>
 </head>
 <body>
@@ -101,6 +145,9 @@ h3 { color: #fca5a5; margin: 20px 0 10px; }
 {% if u in baneos %}
 <a class="btn btn-ok" href="/admin/desbanear/{{ u }}">✅ Desbanear</a>
 {% endif %}
+{% endif %}
+{% if u != owner and mi_rol == 'owner' %}
+<a class="btn btn-del" href="/admin/eliminar/{{ u }}" onclick="return confirm('¿SEGURO que quieres ELIMINAR para siempre a {{ u }}? Se borra su cuenta, sus mensajes, sus amigos, TODO.')">🗑️ Eliminar User</a>
 {% endif %}
 </div>
 {% endfor %}
