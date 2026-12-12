@@ -38,7 +38,7 @@ def init_db():
     ex(conn, "CREATE TABLE IF NOT EXISTS salas (nombre TEXT PRIMARY KEY)")
     ex(conn, "CREATE TABLE IF NOT EXISTS amistades (usuario1 TEXT, usuario2 TEXT, PRIMARY KEY (usuario1, usuario2))")
     ex(conn, "CREATE TABLE IF NOT EXISTS solicitudes (de TEXT, para TEXT, PRIMARY KEY (de, para))")
-    ex(conn, "CREATE TABLE IF NOT EXISTS bloqueados (usuario TEXT, bloqueado TEXT, PRIMARY KEY (yo, bloqueado))")
+    ex(conn, "CREATE TABLE IF NOT EXISTS bloqueados (yo TEXT, bloqueado TEXT, PRIMARY KEY (yo, bloqueado))")
     ex(conn, "CREATE TABLE IF NOT EXISTS reportes (id SERIAL PRIMARY KEY, de TEXT, contra TEXT, motivo TEXT, fecha TEXT)")
     conn.commit()
     conn.close()
