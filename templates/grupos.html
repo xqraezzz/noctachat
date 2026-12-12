@@ -18,7 +18,7 @@
 @media(min-width:901px){.tabs{display:none}}
 </style></head>
 <body>
-<div class="top"><a href="/global">← Volver</a><h2>🌙 Grupos</h2><div class="nav-pc"><a href="/global">Global</a><a href="/grupos">Grupo</a><a href="/chats">Chats</a><a href="/amigos">Amigos</a></div><span style="color:#aaa;font-size:13px">{{ usuario }}</span></div>
+<div class="top"><a href="/global">← Volver</a><h2>🌙 Grupos</h2><div class="nav-pc"><a href="/global">Global</a><a href="/grupos">Grupo</a><a href="/chats">Chats</a><a href="/amigos">Amigos</a><a href="/perfil">Perfil</a></div><a href="/perfil" style="color:#c4b5fd;font-weight:bold;text-decoration:none;font-size:13px">{{ usuario }}</a></div>
 <div class="tabs"><a href="/global">Global</a><a href="/grupos" class="activo">Grupo</a><a href="/chats">Chats</a></div>
 <div class="main">
 <div class="side"><input class="search" id="buscar" placeholder="🔍 Buscar grupo..."><h3>👥 Mis Grupos</h3>{% for g in grupos %}<a href="/grupo/{{ g }}" class="item chat-item"><div class="avatar">👥</div><div class="item-text"><b>{{ g }}</b><span>Toca para entrar</span></div><div class="dot"></div></a>{% endfor %}{% if not grupos %}<p style="color:#888;font-size:13px">Sin grupos todavía</p>{% endif %}<a href="/crear_grupo" class="btn2">+ Crear Grupo</a></div>

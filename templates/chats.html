@@ -18,7 +18,7 @@
 @media(min-width:901px){.tabs{display:none}}
 </style></head>
 <body>
-<div class="top"><a href="/global">← Volver</a><h2>🌙 Chats</h2><div class="nav-pc"><a href="/global">Global</a><a href="/grupos">Grupo</a><a href="/chats">Chats</a><a href="/amigos">Amigos</a></div><span style="color:#aaa;font-size:13px">{{ usuario }}</span></div>
+<div class="top"><a href="/global">← Volver</a><h2>🌙 Chats</h2><div class="nav-pc"><a href="/global">Global</a><a href="/grupos">Grupo</a><a href="/chats">Chats</a><a href="/amigos">Amigos</a><a href="/perfil">Perfil</a></div><a href="/perfil" style="color:#c4b5fd;font-weight:bold;text-decoration:none;font-size:13px">{{ usuario }}</a></div>
 <div class="tabs"><a href="/global">Global</a><a href="/grupos">Grupo</a><a href="/chats" class="activo">Chats</a></div>
 <div class="main">
 <div class="side"><input class="search" id="buscar" placeholder="🔍 Buscar chat..."><h3>🟢 Mis Chats Privados</h3>{% for a in mis_amigos %}<a href="/privado/{{ a }}" class="item chat-item"><div class="avatar">{{ a[0]|upper }}</div><div class="item-text"><b>{{ a }}</b><span>Privado</span></div><div class="dot"></div></a>{% endfor %}{% if not mis_amigos %}<p style="color:#888;font-size:13px">Sin chats todavía</p>{% endif %}<a href="/amigos" class="btn2">+ Añadir Amigos</a></div>

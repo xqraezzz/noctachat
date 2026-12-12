@@ -46,7 +46,7 @@ body{background:#0b0b14;color:#fff;font-family:Arial,sans-serif;height:100dvh;di
 </style>
 </head>
 <body>
-<div class="top"><a href="/global">← Volver</a><h2>🌙 {{ titulo }}</h2><div class="nav-pc"><a href="/global">Global</a><a href="/grupos">Grupo</a><a href="/chats">Chats</a><a href="/amigos">Amigos</a></div><span style="font-size:13px;color:#aaa">{{ usuario }}</span></div>
+<div class="top"><a href="/global">← Volver</a><h2>🌙 {{ titulo }}</h2><div class="nav-pc"><a href="/global">Global</a><a href="/grupos">Grupo</a><a href="/chats">Chats</a><a href="/amigos">Amigos</a><a href="/perfil">Perfil</a></div><a href="/perfil" style="font-size:13px;color:#c4b5fd;font-weight:bold;text-decoration:none">{{ usuario }}</a></div>
 <div class="tabs"><a href="/global">Global</a><a href="/grupos">Grupo</a><a href="/chats">Chats</a></div>
 <div class="main">
 <div class="side">
@@ -68,7 +68,7 @@ body{background:#0b0b14;color:#fff;font-family:Arial,sans-serif;height:100dvh;di
 </div>
 <div class="chat-area">
 <div class="chat-head">
-{% if tipo == 'privado' %}<div class="avatar">{{ otro[0]|upper }}</div>
+{% if tipo == 'privado' %}<a href="/perfil/{{ otro }}"><div class="avatar">{{ otro[0]|upper }}</div></a>
 {% elif tipo == 'grupo' %}<div class="avatar gris">👥</div>
 {% elif tipo == 'sala' %}<div class="avatar gris">🏠</div>
 {% else %}<div class="avatar gris">💬</div>{% endif %}

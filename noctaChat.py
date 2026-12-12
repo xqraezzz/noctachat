@@ -5,7 +5,6 @@ import psycopg2.extras
 
 app = Flask(__name__)
 app.secret_key = "noctachat_secreto_123"
-
 DATABASE_URL = os.environ.get("DATABASE_URL")
 USE_PG = bool(DATABASE_URL)
 
@@ -40,6 +39,7 @@ def init_db():
     ex(conn, "CREATE TABLE IF NOT EXISTS solicitudes (de TEXT, para TEXT, PRIMARY KEY (de, para))")
     ex(conn, "CREATE TABLE IF NOT EXISTS bloqueados (yo TEXT, bloqueado TEXT, PRIMARY KEY (yo, bloqueado))")
     ex(conn, f"CREATE TABLE IF NOT EXISTS reportes ({id_reportes}, de TEXT, contra TEXT, motivo TEXT, fecha TEXT)")
+    ex(conn, "CREATE TABLE IF NOT EXISTS perfiles (usuario TEXT PRIMARY KEY, bio TEXT, color TEXT, emoji TEXT)")
     conn.commit()
     conn.close()
 init_db()
@@ -55,6 +55,14 @@ def mis_amigos_list(usuario):
     filas = ex(conn, "SELECT usuario2 FROM amistades WHERE usuario1=?", (usuario,)).fetchall()
     conn.close()
     return [r["usuario2"] for r in filas]
+
+def get_perfil(usuario):
+    conn = get_db()
+    p = ex(conn, "SELECT * FROM perfiles WHERE usuario=?", (usuario,)).fetchone()
+    conn.close()
+    if p:
+        return {"usuario": usuario, "bio": p["bio"] or "", "color": p["color"] or "#7c3aed", "emoji": p["emoji"] or "🌙"}
+    return {"usuario": usuario, "bio": "Sin bio todavía", "color": "#7c3aed", "emoji": "🌙"}
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
@@ -83,6 +91,7 @@ def registro():
             conn.close()
             return "Ese usuario ya existe. <a href='/registro'>Volver</a>"
         ex(conn, "INSERT INTO usuarios VALUES (?,?)", (u, c))
+        ex(conn, "INSERT INTO perfiles (usuario, bio, color, emoji) VALUES (?,?,?,?) ON CONFLICT (usuario) DO NOTHING", (u, "Sin bio todavía", "#7c3aed", "🌙"))
         conn.commit()
         conn.close()
         session["usuario"] = u
@@ -99,6 +108,40 @@ def index():
     if "usuario" not in session:
         return redirect("/login")
     return redirect("/global")
+
+@app.route("/perfil")
+def mi_perfil():
+    if "usuario" not in session:
+        return redirect("/login")
+    yo = session["usuario"]
+    return render_template("perfil.html", usuario=yo, perfil=get_perfil(yo), es_mio=True)
+
+@app.route("/perfil/<nombre>")
+def ver_perfil(nombre):
+    if "usuario" not in session:
+        return redirect("/login")
+    yo = session["usuario"]
+    return render_template("perfil.html", usuario=yo, perfil=get_perfil(nombre), es_mio=(nombre == yo))
+
+@app.route("/editar_perfil", methods=["GET", "POST"])
+def editar_perfil():
+    if "usuario" not in session:
+        return redirect("/login")
+    yo = session["usuario"]
+    if request.method == "POST":
+        bio = request.form.get("bio", "").strip()[:200]
+        color = request.form.get("color", "#7c3aed")
+        emoji = request.form.get("emoji", "🌙")
+        conn = get_db()
+        existe = ex(conn, "SELECT * FROM perfiles WHERE usuario=?", (yo,)).fetchone()
+        if existe:
+            ex(conn, "UPDATE perfiles SET bio=?, color=?, emoji=? WHERE usuario=?", (bio, color, emoji, yo))
+        else:
+            ex(conn, "INSERT INTO perfiles (usuario, bio, color, emoji) VALUES (?,?,?,?)", (yo, bio, color, emoji))
+        conn.commit()
+        conn.close()
+        return redirect("/perfil")
+    return render_template("editar_perfil.html", usuario=yo, perfil=get_perfil(yo))
 
 @app.route("/global")
 def global_page():

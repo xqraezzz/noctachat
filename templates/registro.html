@@ -1,34 +1,15 @@
 <!DOCTYPE html>
-<html>
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Crear cuenta - NoctaChat</title>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Registro - NoctaChat</title>
 <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { background: #0f0f1a; color: white; font-family: Arial, sans-serif; height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
-  .card { background: #1a1a2e; border: 1px solid #333; border-radius: 20px; padding: 30px 25px; width: 100%; max-width: 400px; text-align: center; }
-  h1 { color: #a78bfa; font-size: 32px; margin-bottom: 5px; }
-  p { color: #aaa; font-size: 14px; margin-bottom: 22px; }
-  label { display: block; text-align: left; color: #c4b5fd; font-weight: bold; font-size: 14px; margin-bottom: 6px; }
-  input { width: 100%; padding: 14px; border: none; border-radius: 12px; background: #2d2d44; color: white; font-size: 16px; outline: none; margin-bottom: 14px; }
-  input::placeholder { color: #888; }
-  button { width: 100%; background: #16a34a; color: white; border: none; padding: 14px; border-radius: 12px; font-size: 16px; font-weight: bold; cursor: pointer; }
-  a { display: block; margin-top: 18px; color: #c4b5fd; text-decoration: none; font-weight: bold; }
-</style>
-</head>
+*{box-sizing:border-box;margin:0;padding:0}body{background:#0b0b14;color:#fff;font-family:Arial,sans-serif;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:16px}
+.box{background:#151528;border:1px solid #2a2a45;border-radius:16px;padding:24px;width:100%;max-width:380px;text-align:center}
+.box h1{font-size:26px;margin-bottom:6px}.box p{color:#aaa;font-size:13px;margin-bottom:18px}
+input{width:100%;padding:13px;border:none;border-radius:12px;background:#2d2d44;color:#fff;font-size:16px;outline:none;margin-bottom:10px}
+button{width:100%;padding:13px;border:none;border-radius:12px;background:#7c3aed;color:#fff;font-size:16px;font-weight:bold;cursor:pointer}
+a{color:#c4b5fd;text-decoration:none;font-size:14px}
+</style></head>
 <body>
-<div class="card">
-  <h1>🌙 Crear cuenta</h1>
-  <p>Únete a NoctaChat en 10 segundos</p>
-  <form method="POST">
-    <label>Elige tu usuario:</label>
-    <input type="text" name="usuario" placeholder="Ej: xqraezzz" required autocomplete="off">
-    <label>Elige tu contraseña:</label>
-    <input type="password" name="clave" placeholder="Tu contraseña" required>
-    <button type="submit">Crear mi cuenta</button>
-  </form>
-  <a href="/login">¿Ya tienes cuenta? Entrar →</a>
-</div>
-</body>
-</html>
+<div class="box"><h1>🌙 NoctaChat</h1><p>Crea tu cuenta</p>
+<form method="POST"><input name="usuario" placeholder="Elige un usuario" required><input type="password" name="clave" placeholder="Elige una contraseña" required><button type="submit">Crear cuenta</button></form>
+<p style="margin-top:14px">¿Ya tienes cuenta? <a href="/login">Entrar</a></p>
+</div></body></html>

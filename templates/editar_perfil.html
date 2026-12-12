@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Editar Perfil - NoctaChat</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}body{background:#0b0b14;color:#fff;font-family:Arial,sans-serif;min-height:100dvh}
+.top{background:#151528;height:56px;padding:0 14px;display:flex;align-items:center;gap:12px;border-bottom:2px solid #7c3aed}.top a{color:#c4b5fd;text-decoration:none;font-weight:bold}.top h2{flex:1}
+.cont{max-width:420px;margin:0 auto;padding:20px}
+label{color:#a78bfa;font-size:12px;text-transform:uppercase;display:block;margin:14px 0 6px}
+input,textarea,select{width:100%;padding:13px;border:none;border-radius:12px;background:#2d2d44;color:#fff;font-size:16px;outline:none}
+textarea{resize:none;min-height:80px}
+button{width:100%;padding:13px;border:none;border-radius:12px;background:#7c3aed;color:#fff;font-size:16px;font-weight:bold;cursor:pointer;margin-top:16px}
+.foto{width:90px;height:90px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:44px;margin:10px auto;border:3px solid #7c3aed}
+</style></head>
+<body>
+<div class="top"><a href="/perfil">← Volver</a><h2>🌙 Editar Perfil</h2></div>
+<div class="cont">
+<div class="foto" style="background:{{ perfil.color }}">{{ perfil.emoji }}</div>
+<form method="POST">
+<label>Tu bio</label>
+<textarea name="bio" maxlength="200" placeholder="Escribe algo sobre ti...">{{ perfil.bio }}</textarea>
+<label>Emoji de tu foto</label>
+<select name="emoji">
+<option value="🌙" {% if perfil.emoji == '🌙' %}selected{% endif %}>🌙 Luna</option>
+<option value="🔥" {% if perfil.emoji == '🔥' %}selected{% endif %}>🔥 Fuego</option>
+<option value="😎" {% if perfil.emoji == '😎' %}selected{% endif %}>😎 Cool</option>
+<option value="🎮" {% if perfil.emoji == '🎮' %}selected{% endif %}>🎮 Gamer</option>
+<option value="⚽" {% if perfil.emoji == '⚽' %}selected{% endif %}>⚽ Fútbol</option>
+<option value="🎵" {% if perfil.emoji == '🎵' %}selected{% endif %}>🎵 Música</option>
+<option value="🐱" {% if perfil.emoji == '🐱' %}selected{% endif %}>🐱 Gato</option>
+<option value="👑" {% if perfil.emoji == '👑' %}selected{% endif %}>👑 Rey</option>
+</select>
+<label>Color de tu foto</label>
+<input type="color" name="color" value="{{ perfil.color }}">
+<button type="submit">Guardar perfil</button>
+</form>
+</div></body></html>

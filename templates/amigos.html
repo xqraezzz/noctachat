@@ -14,17 +14,17 @@
 @media(min-width:901px){.tabs{display:none}}
 </style></head>
 <body>
-<div class="top"><a href="/global">← Volver</a><h2>🌙 Amigos</h2><div class="nav-pc"><a href="/global">Global</a><a href="/grupos">Grupo</a><a href="/chats">Chats</a><a href="/amigos">Amigos</a></div><span style="color:#aaa;font-size:13px">{{ usuario }}</span></div>
+<div class="top"><a href="/global">← Volver</a><h2>🌙 Amigos</h2><div class="nav-pc"><a href="/global">Global</a><a href="/grupos">Grupo</a><a href="/chats">Chats</a><a href="/amigos">Amigos</a><a href="/perfil">Perfil</a></div><a href="/perfil" style="color:#c4b5fd;font-weight:bold;text-decoration:none;font-size:13px">{{ usuario }}</a></div>
 <div class="tabs"><a href="/global">Global</a><a href="/grupos">Grupo</a><a href="/chats">Chats</a></div>
 <div class="cont">
 <h3>📩 Solicitudes</h3>
-{% for s in mis_solicitudes %}<div class="card"><div class="avatar">{{ s[0]|upper }}</div><b>{{ s }}</b><a href="/aceptar/{{ s }}">Aceptar</a><a href="/rechazar/{{ s }}" class="gris">Rechazar</a></div>{% endfor %}
+{% for s in mis_solicitudes %}<div class="card"><a href="/perfil/{{ s }}"><div class="avatar">{{ s[0]|upper }}</div></a><b>{{ s }}</b><a href="/aceptar/{{ s }}">Aceptar</a><a href="/rechazar/{{ s }}" class="gris">Rechazar</a></div>{% endfor %}
 {% if not mis_solicitudes %}<p style="color:#888">Sin solicitudes</p>{% endif %}
 <h3>🟢 Mis Amigos</h3>
-{% for a in mis_amigos %}<div class="card"><div class="avatar">{{ a[0]|upper }}</div><b>{{ a }}</b><a href="/privado/{{ a }}">Chat</a><a href="/bloquear/{{ a }}" class="gris">Bloquear</a></div>{% endfor %}
+{% for a in mis_amigos %}<div class="card"><a href="/perfil/{{ a }}"><div class="avatar">{{ a[0]|upper }}</div></a><b>{{ a }}</b><a href="/privado/{{ a }}">Chat</a><a href="/bloquear/{{ a }}" class="gris">Bloquear</a></div>{% endfor %}
 {% if not mis_amigos %}<p style="color:#888">Sin amigos todavía</p>{% endif %}
 <h3>👥 Todos los usuarios</h3>
-{% for u in usuarios %}{% if u != usuario %}<div class="card"><div class="avatar">{{ u[0]|upper }}</div><b>{{ u }}</b><a href="/anadir/{{ u }}">+ Añadir</a></div>{% endif %}{% endfor %}
+{% for u in usuarios %}{% if u != usuario %}<div class="card"><a href="/perfil/{{ u }}"><div class="avatar">{{ u[0]|upper }}</div></a><b>{{ u }}</b><a href="/anadir/{{ u }}">+ Añadir</a></div>{% endif %}{% endfor %}
 <h3>🚫 Bloqueados</h3>
 {% for b in bloqueados %}<div class="card"><div class="avatar">🚫</div><b>{{ b }}</b><a href="/desbloquear/{{ b }}" class="gris">Desbloquear</a></div>{% endfor %}
 </div></body></html>
