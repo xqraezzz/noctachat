@@ -40,7 +40,7 @@ body{background:#0b0b14;color:#fff;font-family:Arial,sans-serif;height:100dvh;di
 .msg.mio{background:#7c3aed;border-color:#7c3aed;margin-left:auto}
 .msg b{color:#c4b5fd;font-size:12px}.msg.mio b{color:#fff}
 .msg div{font-size:15px;line-height:1.4;margin-top:2px}
-.msg .mini{width:28px;height:28px;min-width:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;overflow:hidden;background:#2a2a45}
+.msg .mini{width:28px;height:28px;min-width:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;overflow:hidden;background:#2a2a45;flex-shrink:0}
 .msg .mini img{width:100%;height:100%;object-fit:cover}
 .bottom{background:#16213e;padding:12px;border-top:1px solid #2a2a45;flex-shrink:0}
 .bottom form{display:flex;gap:8px;align-items:flex-end}
@@ -92,6 +92,8 @@ body{background:#0b0b14;color:#fff;font-family:Arial,sans-serif;height:100dvh;di
 </div>
 </div>
 <script>
+// ARREGLO: Pasamos los perfiles a JS para que el refresco también dibuje la foto
+var PERFILES = {{ perfiles|tojson }};
 var yo="{{ usuario }}";
 var msgs=document.getElementById("msgs");
 var input=document.getElementById("input");
@@ -109,6 +111,19 @@ el.style.display=t.includes(q)?"flex":"none";
 });
 if(form) form.addEventListener("submit",function(e){ if(enviando||!input.value.trim()){e.preventDefault();return} enviando=true; btn.disabled=true; btn.textContent="..." });
 if(input) input.addEventListener("keydown",function(e){ if(e.key==="Enter"&&!e.shiftKey){e.preventDefault(); form.submit() } });
+function fotoHTML(usuario){
+  var p = PERFILES[usuario];
+  var color = p ? p.color : "#2a2a45";
+  var inner = "";
+  if(p && p.foto_url){
+    inner = '<img src="'+p.foto_url+'">';
+  } else if(p && p.emoji){
+    inner = p.emoji;
+  } else {
+    inner = usuario.charAt(0).toUpperCase();
+  }
+  return '<a href="/perfil/'+encodeURIComponent(usuario)+'"><div class="mini" style="background:'+color+'">'+inner+'</div></a>';
+}
 async function refrescar(){
 try{
 var url="";
@@ -120,7 +135,11 @@ else if("{{ tipo }}"==="sala") url="/api/mensajes/"+encodeURIComponent("sala:"+"
 else return;
 var r=await fetch(url); var datos=await r.json(); if(datos.length===0) return;
 var html="";
-datos.forEach(function(m){ var clase=m.usuario===yo?"msg mio":"msg"; var t=m.texto.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); html+='<div class="'+clase+'"><b>'+m.usuario+'</b><div>'+t+'</div></div>' });
+datos.forEach(function(m){
+  var clase=m.usuario===yo?"msg mio":"msg";
+  var t=m.texto.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  html+='<div class="'+clase+'">'+fotoHTML(m.usuario)+'<div style="flex:1;min-width:0"><b>'+m.usuario+'</b><div>'+t+'</div></div></div>';
+});
 var cerca=msgs.scrollHeight-msgs.scrollTop-msgs.clientHeight<100; msgs.innerHTML=html; if(cerca) msgs.scrollTop=msgs.scrollHeight;
 }catch(e){}
 }
