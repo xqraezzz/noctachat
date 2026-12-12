@@ -28,7 +28,6 @@ def ex(conn, sql, params=()):
 
 def init_db():
     conn = get_db()
-    ex(conn, "DROP TABLE IF EXISTS usuarios, mensajes, grupos, grupo_miembros, salas, amistades, solicitudes, bloqueados, reportes CASCADE")
     ex(conn, "CREATE TABLE IF NOT EXISTS usuarios (usuario TEXT PRIMARY KEY, clave TEXT)")
     ex(conn, "CREATE TABLE IF NOT EXISTS mensajes (id SERIAL PRIMARY KEY, sala TEXT, usuario TEXT, texto TEXT, hora TEXT)")
     ex(conn, "CREATE TABLE IF NOT EXISTS grupos (nombre TEXT PRIMARY KEY, creador TEXT)")
