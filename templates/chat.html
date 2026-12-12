@@ -77,7 +77,9 @@ body{background:#0b0b14;color:#fff;font-family:Arial,sans-serif;height:100dvh;di
 {% elif tipo == 'grupo' %}<div class="avatar gris">👥</div>
 {% elif tipo == 'sala' %}<div class="avatar gris">🏠</div>
 {% else %}<div class="avatar gris">💬</div>{% endif %}
-<b>{{ titulo }}</b><span style="color:#22c55e;font-size:12px">● En línea</span>
+<b>{{ titulo }}</b>
+{% if tipo == 'grupo' %}<a href="/grupo/{{ otro }}/invitar" style="background:#7c3aed;color:#fff;padding:8px 12px;border-radius:10px;text-decoration:none;font-weight:bold;font-size:13px;white-space:nowrap">👥 Invitar</a>{% endif %}
+<span style="color:#22c55e;font-size:12px">● En línea</span>
 </div>
 <div class="mensajes" id="msgs">
 {% for m in mensajes %}<div class="msg {% if m.usuario == usuario %}mio{% endif %}"><a href="/perfil/{{ m.usuario }}"><div class="mini" style="background:{{ perfiles[m.usuario].color if m.usuario in perfiles else '#2a2a45' }}">{% if m.usuario in perfiles and perfiles[m.usuario].foto_url %}<img src="{{ perfiles[m.usuario].foto_url }}">{% elif m.usuario in perfiles %}{{ perfiles[m.usuario].emoji }}{% else %}{{ m.usuario[0]|upper }}{% endif %}</div></a><div style="flex:1;min-width:0"><b>{{ m.usuario }}</b><div>{{ m.texto }}</div></div></div>{% endfor %}

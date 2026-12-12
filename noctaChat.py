@@ -361,6 +361,56 @@ def reportar(quien):
     conn.commit()
     conn.close()
     return redirect("/amigos")
+@app.route("/grupo/<path:nombre>/invitar", methods=["GET", "POST"])
+def invitar_grupo(nombre):
+    if "usuario" not in session:
+        return redirect("/login")
+    nombre = urllib.parse.unquote(nombre)
+    yo = session["usuario"]
+    conn = get_db()
+    es_miembro = ex(conn, "SELECT * FROM grupo_miembros WHERE grupo=? AND usuario=?", (nombre, yo)).fetchone()
+    if not es_miembro:
+        conn.close()
+        return redirect(f"/grupo/{urllib.parse.quote(nombre)}")
+    if request.method == "POST":
+        invitado = request.form.get("invitado", "").strip()
+        if invitado and invitado != yo:
+            ex(conn, "INSERT INTO grupo_miembros (grupo, usuario) VALUES (?,?) ON CONFLICT (grupo, usuario) DO NOTHING", (nombre, invitado))
+            conn.commit()
+        conn.close()
+        return redirect(f"/grupo/{urllib.parse.quote(nombre)}")
+    todos = [r["usuario"] for r in ex(conn, "SELECT usuario FROM usuarios").fetchall()]
+    miembros = [r["usuario"] for r in ex(conn, "SELECT usuario FROM grupo_miembros WHERE grupo=?", (nombre,)).fetchall()]
+    conn.close()
+    no_miembros = [u for u in todos if u not in miembros]
+    return render_template("invitar_grupo.html", usuario=yo, grupo=nombre, usuarios=no_miembros, miembros=miembros, perfiles=get_all_perfiles())
+@app.route("/grupo/<path:nombre>/invitar/<quien>")
+def invitar_uno(nombre, quien):
+    if "usuario" not in session:
+        return redirect("/login")
+    nombre = urllib.parse.unquote(nombre)
+    yo = session["usuario"]
+    conn = get_db()
+    es_miembro = ex(conn, "SELECT * FROM grupo_miembros WHERE grupo=? AND usuario=?", (nombre, yo)).fetchone()
+    if not es_miembro:
+        conn.close()
+        return redirect(f"/grupo/{urllib.parse.quote(nombre)}")
+    if quien != yo:
+        ex(conn, "INSERT INTO grupo_miembros (grupo, usuario) VALUES (?,?) ON CONFLICT (grupo, usuario) DO NOTHING", (nombre, quien))
+        conn.commit()
+    conn.close()
+    return redirect(f"/grupo/{urllib.parse.quote(nombre)}/invitar")
+@app.route("/grupo/<path:nombre>/salir")
+def salir_grupo(nombre):
+    if "usuario" not in session:
+        return redirect("/login")
+    nombre = urllib.parse.unquote(nombre)
+    yo = session["usuario"]
+    conn = get_db()
+    ex(conn, "DELETE FROM grupo_miembros WHERE grupo=? AND usuario=?", (nombre, yo))
+    conn.commit()
+    conn.close()
+    return redirect("/grupos")
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
     app.run(host="0.0.0.0", port=port, debug=True)

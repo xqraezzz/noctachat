@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Invitar a {{ grupo }} - NoctaChat</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}body{background:#0b0b14;color:#fff;font-family:Arial,sans-serif}
+.top{background:#151528;height:56px;padding:0 14px;display:flex;align-items:center;gap:12px;border-bottom:2px solid #7c3aed}.top a{color:#c4b5fd;text-decoration:none;font-weight:bold}.top h2{flex:1}
+.nav-pc{display:flex;gap:6px}.nav-pc a{background:#1c1c33;padding:8px 12px;border-radius:10px;color:#fff;text-decoration:none;font-size:13px;font-weight:bold}
+.cont{max-width:600px;margin:0 auto;padding:16px}.cont h3{color:#a78bfa;margin:18px 0 10px;font-size:13px;text-transform:uppercase}
+.card{background:#1c1c33;padding:14px;border-radius:12px;margin-bottom:10px;display:flex;align-items:center;gap:10px}.card b{flex:1}
+.avatar{width:44px;height:44px;min-width:44px;border-radius:50%;background:#7c3aed;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:18px;overflow:hidden;flex-shrink:0}
+.avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+a.avatar-link{display:flex;flex-shrink:0;text-decoration:none}
+.card a.btn{background:#7c3aed;color:#fff;padding:8px 12px;border-radius:10px;text-decoration:none;font-weight:bold;font-size:13px;white-space:nowrap}
+.card a.gris{background:#2a2a45}
+.card span.btn{background:#2a2a45;color:#aaa;padding:8px 12px;border-radius:10px;font-weight:bold;font-size:13px}
+@media(max-width:900px){.nav-pc{display:none}}
+</style></head>
+<body>
+<div class="top"><a href="/grupo/{{ grupo }}">← Volver al grupo</a><h2>👥 Invitar a {{ grupo }}</h2><div class="nav-pc"><a href="/global">Global</a><a href="/grupos">Grupo</a><a href="/chats">Chats</a><a href="/amigos">Amigos</a><a href="/perfil">Perfil</a></div><a href="/perfil" style="color:#c4b5fd;font-weight:bold;text-decoration:none;font-size:13px">{{ usuario }}</a></div>
+<div class="cont">
+<h3>👥 Ya están en el grupo ({{ miembros|length }})</h3>
+{% for m in miembros %}<div class="card"><a class="avatar-link" href="/perfil/{{ m }}"><div class="avatar" style="background:{{ perfiles[m].color if m in perfiles else '#7c3aed' }}">{% if m in perfiles and perfiles[m].foto_url %}<img src="{{ perfiles[m].foto_url }}">{% elif m in perfiles %}{{ perfiles[m].emoji }}{% else %}{{ m[0]|upper }}{% endif %}</div></a><b>{{ m }}</b>{% if m == usuario %}<span class="btn">Tú</span>{% else %}<a class="btn gris" href="/perfil/{{ m }}">Ver perfil</a>{% endif %}</div>{% endfor %}
+<h3>➕ Invitar gente</h3>
+{% for u in usuarios %}<div class="card"><a class="avatar-link" href="/perfil/{{ u }}"><div class="avatar" style="background:{{ perfiles[u].color if u in perfiles else '#7c3aed' }}">{% if u in perfiles and perfiles[u].foto_url %}<img src="{{ perfiles[u].foto_url }}">{% elif u in perfiles %}{{ perfiles[u].emoji }}{% else %}{{ u[0]|upper }}{% endif %}</div></a><b>{{ u }}</b><a class="btn" href="/grupo/{{ grupo }}/invitar/{{ u }}">+ Invitar</a></div>{% endfor %}
+{% if not usuarios %}<p style="color:#888">Ya están todos en el grupo 🎉</p>{% endif %}
+<a href="/grupo/{{ grupo }}/salir" style="display:block;text-align:center;padding:13px;border-radius:12px;text-decoration:none;font-weight:bold;margin-top:16px;background:#dc2626;color:#fff">🚪 Salir del grupo</a>
+</div></body></html>
