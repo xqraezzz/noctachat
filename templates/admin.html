@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin - NoctaChat</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #0b0b14; color: #fff; font-family: Arial, sans-serif; }
+.top {
+  background: #151528;
+  height: 56px;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 2px solid #dc2626;
+}
+.top a { color: #c4b5fd; text-decoration: none; font-weight: bold; }
+.top h2 { flex: 1; }
+.cont { max-width: 800px; margin: 0 auto; padding: 16px; }
+.card {
+  background: #1c1c33;
+  padding: 14px;
+  border-radius: 12px;
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.card b { flex: 1; min-width: 120px; }
+.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  font-size: 10px;
+  color: #fff;
+  clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+  margin-left: 4px;
+}
+.badge.owner {
+  background: linear-gradient(135deg, #0b0b14, #1e3a8a);
+  box-shadow: 0 0 8px #3b82f6;
+  border: 1px solid #60a5fa;
+}
+.badge.admin { background: linear-gradient(135deg, #7c3aed, #8b5cf6); }
+.badge.mod { background: linear-gradient(135deg, #06b6d4, #22d3ee); }
+.btn {
+  padding: 8px 10px;
+  border-radius: 10px;
+  text-decoration: none;
+  font-weight: bold;
+  font-size: 12px;
+  color: #fff;
+  white-space: nowrap;
+}
+.btn-admin { background: #8b5cf6; }
+.btn-mod { background: #06b6d4; }
+.btn-user { background: #2a2a45; }
+.btn-ban { background: #dc2626; }
+.btn-sus { background: #f59e0b; }
+.btn-ok { background: #22c55e; }
+h3 { color: #fca5a5; margin: 20px 0 10px; }
+</style>
+</head>
+<body>
+<div class="top">
+<a href="/global">← Volver</a>
+<h2>🛡️ Panel Admin - {{ mi_rol|upper }}</h2>
+<span>{{ usuario }}</span>
+</div>
+<div class="cont">
+<h3>👥 Usuarios ({{ usuarios|length }})</h3>
+{% for u in usuarios %}
+<div class="card">
+<b>
+{{ u }}
+{% if roles[u]=='owner' %}
+<span class="badge owner">✓</span> DUEÑO
+{% elif roles[u]=='admin' %}
+<span class="badge admin">✓</span> ADMIN
+{% elif roles[u]=='mod' %}
+<span class="badge mod">✓</span> MOD
+{% endif %}
+{% if u in baneos %}
+⛔ {{ baneos[u].tipo }} por {{ baneos[u].por }}
+{% endif %}
+</b>
+{% if u != owner and mi_rol == 'owner' %}
+<a class="btn btn-admin" href="/admin/dar_rol/{{ u }}/admin">⭐ Dar Admin</a>
+<a class="btn btn-mod" href="/admin/dar_rol/{{ u }}/mod">🔵 Dar Mod</a>
+<a class="btn btn-user" href="/admin/dar_rol/{{ u }}/user">Quitar rol</a>
+{% endif %}
+{% if u != owner %}
+<a class="btn btn-ban" href="/admin/ban/{{ u }}" onclick="return confirm('¿Perma Ban a {{ u }}?')">⛔ Perma Ban</a>
+<a class="btn btn-sus" href="/admin/suspender/{{ u }}/4">⏳ Suspender 4h</a>
+<a class="btn btn-sus" href="/admin/suspender/{{ u }}/24">⏳ Suspender 1 día</a>
+{% if u in baneos %}
+<a class="btn btn-ok" href="/admin/desbanear/{{ u }}">✅ Desbanear</a>
+{% endif %}
+{% endif %}
+</div>
+{% endfor %}
+<h3>🚩 Reportes</h3>
+{% for r in reportes %}
+<div class="card"><b>{{ r.de }} reportó a {{ r.contra }} - {{ r.motivo }}</b></div>
+{% endfor %}
+{% if not reportes %}
+<p style="color:#888">No hay reportes.</p>
+{% endif %}
+</div>
+</body>
+</html>

@@ -1,34 +1,182 @@
 <!DOCTYPE html>
-<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Perfil - NoctaChat</title>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ perfil.usuario }} - NoctaChat</title>
 <style>
-*{box-sizing:border-box;margin:0;padding:0}body{background:#0b0b14;color:#fff;font-family:Arial,sans-serif;min-height:100dvh}
-.top{background:#151528;height:56px;padding:0 14px;display:flex;align-items:center;gap:12px;border-bottom:2px solid #7c3aed}.top a{color:#c4b5fd;text-decoration:none;font-weight:bold}.top h2{flex:1}
-.nav-pc{display:flex;gap:6px}.nav-pc a{background:#1c1c33;padding:8px 12px;border-radius:10px;color:#fff;text-decoration:none;font-size:13px;font-weight:bold}
-.banner{height:110px}
-.cont{max-width:480px;margin:0 auto;padding:0 20px 20px;text-align:center}
-.foto{width:110px;height:110px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:54px;margin:-55px auto 12px;border:4px solid #0b0b14;overflow:hidden;background:#7c3aed}
-.foto img{width:100%;height:100%;object-fit:cover;border-radius:50%}
-.stats{display:flex;gap:10px;margin:14px 0}
-.stat{flex:1;background:#1c1c33;padding:12px;border-radius:12px}.stat b{display:block;font-size:20px}.stat span{color:#999;font-size:12px}
-.bio{background:#1c1c33;padding:16px;border-radius:14px;margin:14px 0;color:#ddd;line-height:1.4}
-.btn{display:block;background:#7c3aed;color:#fff;padding:13px;border-radius:12px;text-decoration:none;font-weight:bold;margin-top:12px}
-.btn2{display:block;background:#2a2a45;color:#fff;padding:13px;border-radius:12px;text-decoration:none;font-weight:bold;margin-top:10px}
-@media(max-width:900px){.nav-pc{display:none}}
-</style></head>
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+body {
+  background: #0b0b14;
+  color: #fff;
+  font-family: Arial, sans-serif;
+}
+.top {
+  background: #151528;
+  height: 56px;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 2px solid #7c3aed;
+}
+.top a {
+  color: #c4b5fd;
+  text-decoration: none;
+  font-weight: bold;
+}
+.top h2 {
+  flex: 1;
+}
+.nav-pc {
+  display: flex;
+  gap: 6px;
+}
+.nav-pc a {
+  background: #1c1c33;
+  padding: 8px 12px;
+  border-radius: 10px;
+  color: #fff;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: bold;
+}
+.cont {
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 16px;
+}
+.banner {
+  height: 120px;
+  border-radius: 16px;
+  display: flex;
+  align-items: flex-end;
+  padding: 14px;
+  background: {{ perfil.banner }};
+  background-size: cover;
+}
+.pfoto {
+  width: 100px;
+  height: 100px;
+  border-radius: 50%;
+  border: 4px solid #0b0b14;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 40px;
+  overflow: hidden;
+  background: {{ perfil.color }};
+  flex-shrink: 0;
+}
+.pfoto img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+}
+.card {
+  background: #1c1c33;
+  padding: 16px;
+  border-radius: 16px;
+  margin-top: 14px;
+}
+.btn {
+  display: inline-block;
+  background: #7c3aed;
+  color: #fff;
+  padding: 10px 16px;
+  border-radius: 10px;
+  text-decoration: none;
+  font-weight: bold;
+  margin: 6px 6px 0 0;
+}
+.btn2 {
+  background: #2a2a45;
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  font-size: 12px;
+  color: #fff;
+  clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+  margin-left: 6px;
+  vertical-align: middle;
+}
+.badge.owner {
+  background: linear-gradient(135deg, #0b0b14, #1e3a8a);
+  box-shadow: 0 0 10px #3b82f6;
+  border: 1px solid #60a5fa;
+}
+.badge.admin {
+  background: linear-gradient(135deg, #7c3aed, #8b5cf6);
+}
+.badge.mod {
+  background: linear-gradient(135deg, #06b6d4, #22d3ee);
+}
+@media (max-width: 900px) {
+  .nav-pc {
+    display: none;
+  }
+}
+</style>
+</head>
 <body>
-<div class="top"><a href="/global">← Volver</a><h2>🌙 Perfil</h2><div class="nav-pc"><a href="/global">Global</a><a href="/grupos">Grupo</a><a href="/chats">Chats</a><a href="/amigos">Amigos</a><a href="/perfil">Perfil</a></div><a href="/perfil" style="color:#c4b5fd;font-weight:bold;text-decoration:none;font-size:13px">{{ usuario }}</a></div>
-<div class="banner" style="background:{{ perfil.banner }}"></div>
-<div class="cont">
-<div class="foto" style="background:{{ perfil.color }}">{% if perfil.foto_url %}<img src="{{ perfil.foto_url }}">{% else %}{{ perfil.emoji }}{% endif %}</div>
-<h2>@{{ perfil.usuario }}</h2>
-<p style="color:#22c55e;font-size:13px;margin-top:4px">● {{ perfil.estado }}</p>
-<div class="stats"><div class="stat"><b>{{ perfil.n_amigos }}</b><span>Amigos</span></div><div class="stat"><b>{{ perfil.n_grupos }}</b><span>Grupos</span></div></div>
-<div class="bio">{{ perfil.bio }}</div>
-{% if es_mio %}
-<a href="/editar_perfil" class="btn">✏️ Editar mi perfil</a>
-<a href="/logout" class="btn2">Cerrar sesión</a>
-{% else %}
-<a href="/privado/{{ perfil.usuario }}" class="btn">💬 Chatear con {{ perfil.usuario }}</a>
-<a href="/anadir/{{ perfil.usuario }}" class="btn2">+ Añadir como amigo</a>
+<div class="top">
+<a href="/global">← Volver</a>
+<h2>🌙 Perfil</h2>
+<div class="nav-pc">
+<a href="/global">Global</a>
+<a href="/grupos">Grupo</a>
+<a href="/chats">Chats</a>
+<a href="/amigos">Amigos</a>
+{% if mi_rol in ['owner','admin'] %}
+<a href="/admin" style="background:#dc2626">🛡️ Admin</a>
 {% endif %}
-</div></body></html>
+</div>
+<span style="color:#c4b5fd;font-weight:bold">{{ usuario }}</span>
+</div>
+<div class="cont">
+<div class="banner">
+<div class="pfoto">
+{% if perfil.foto_url %}
+<img src="{{ perfil.foto_url }}">
+{% else %}
+{{ perfil.emoji }}
+{% endif %}
+</div>
+</div>
+<div class="card">
+<h2 style="font-size:24px">
+{{ perfil.usuario }}
+{% if roles[perfil.usuario]=='owner' %}
+<span class="badge owner">✓</span>
+<span style="font-size:12px;background:linear-gradient(135deg,#0b0b14,#1e3a8a);border:1px solid #60a5fa;color:#fff;padding:4px 8px;border-radius:20px;font-weight:bold">DUEÑO</span>
+{% elif roles[perfil.usuario]=='admin' %}
+<span class="badge admin">✓</span>
+<span style="font-size:12px;background:#8b5cf6;padding:4px 8px;border-radius:20px;font-weight:bold">ADMIN</span>
+{% elif roles[perfil.usuario]=='mod' %}
+<span class="badge mod">✓</span>
+<span style="font-size:12px;background:#06b6d4;padding:4px 8px;border-radius:20px;font-weight:bold">MOD</span>
+{% endif %}
+</h2>
+<p style="color:#a78bfa;margin:6px 0">{{ perfil.estado }}</p>
+<p style="color:#ccc;margin:8px 0">{{ perfil.bio }}</p>
+<p style="color:#888;font-size:13px">👥 {{ perfil.n_amigos }} amigos • 👥 {{ perfil.n_grupos }} grupos</p>
+{% if es_mio %}
+<a class="btn" href="/editar_perfil">✏️ Editar perfil</a>
+{% else %}
+<a class="btn" href="/privado/{{ perfil.usuario }}">💬 Chatear</a>
+<a class="btn btn2" href="/anadir/{{ perfil.usuario }}">➕ Añadir amigo</a>
+{% endif %}
+<a class="btn btn2" href="/logout">🚪 Salir</a>
+</div>
+</div>
+</body>
+</html>

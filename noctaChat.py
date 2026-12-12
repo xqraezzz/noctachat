@@ -6,6 +6,7 @@ app = Flask(__name__)
 app.secret_key = "noctachat_secreto_123"
 DATABASE_URL = os.environ.get("DATABASE_URL")
 USE_PG = bool(DATABASE_URL)
+OWNER_USERNAME = "cain"
 def get_db():
     if USE_PG:
         return psycopg2.connect(DATABASE_URL, sslmode="require", cursor_factory=psycopg2.extras.RealDictCursor)
@@ -36,6 +37,8 @@ def init_db():
     ex(conn, "CREATE TABLE IF NOT EXISTS bloqueados (yo TEXT, bloqueado TEXT, PRIMARY KEY (yo, bloqueado))")
     ex(conn, f"CREATE TABLE IF NOT EXISTS reportes ({id_reportes}, de TEXT, contra TEXT, motivo TEXT, fecha TEXT)")
     ex(conn, "CREATE TABLE IF NOT EXISTS perfiles (usuario TEXT PRIMARY KEY, bio TEXT, color TEXT, emoji TEXT, estado TEXT, foto_url TEXT, banner TEXT)")
+    ex(conn, "CREATE TABLE IF NOT EXISTS roles (usuario TEXT PRIMARY KEY, rol TEXT)")
+    ex(conn, "CREATE TABLE IF NOT EXISTS baneos (usuario TEXT PRIMARY KEY, tipo TEXT, hasta REAL, motivo TEXT, por TEXT)")
     conn.commit()
     for col, tipo in [("estado","TEXT"),("foto_url","TEXT"),("banner","TEXT")]:
         try:
@@ -45,6 +48,55 @@ def init_db():
             conn.rollback()
     conn.close()
 init_db()
+def get_rol(usuario):
+    if usuario == OWNER_USERNAME:
+        return "owner"
+    conn = get_db()
+    r = ex(conn, "SELECT rol FROM roles WHERE usuario=?", (usuario,)).fetchone()
+    conn.close()
+    if r:
+        return r["rol"]
+    return "user"
+def get_all_roles():
+    conn = get_db()
+    filas = ex(conn, "SELECT usuario, rol FROM roles").fetchall()
+    conn.close()
+    d = {r["usuario"]: r["rol"] for r in filas}
+    d[OWNER_USERNAME] = "owner"
+    return d
+def esta_baneado(usuario):
+    if usuario == OWNER_USERNAME:
+        return None
+    conn = get_db()
+    r = ex(conn, "SELECT * FROM baneos WHERE usuario=?", (usuario,)).fetchone()
+    conn.close()
+    if not r:
+        return None
+    if r["tipo"] == "perma":
+        return r
+    try:
+        if r["hasta"] and float(r["hasta"]) > time.time():
+            return r
+        if r["hasta"] and float(r["hasta"]) <= time.time():
+            conn2 = get_db()
+            ex(conn2, "DELETE FROM baneos WHERE usuario=?", (usuario,))
+            conn2.commit()
+            conn2.close()
+            return None
+    except Exception:
+        return None
+    return None
+def puede_borrar_mensaje(yo, autor_mensaje):
+    if yo == autor_mensaje:
+        return True
+    rol = get_rol(yo)
+    if rol in ("owner", "admin", "mod"):
+        if autor_mensaje == OWNER_USERNAME:
+            return False
+        if rol == "mod" and get_rol(autor_mensaje) in ("admin", "owner"):
+            return False
+        return True
+    return False
 def mis_grupos(usuario):
     conn = get_db()
     filas = ex(conn, "SELECT grupo FROM grupo_miembros WHERE usuario=?", (usuario,)).fetchall()
@@ -61,7 +113,7 @@ def get_perfil(usuario):
     n_amigos = len(ex(conn, "SELECT usuario2 FROM amistades WHERE usuario1=?", (usuario,)).fetchall())
     n_grupos = len(ex(conn, "SELECT grupo FROM grupo_miembros WHERE usuario=?", (usuario,)).fetchall())
     conn.close()
-    base = {"usuario": usuario, "bio": "Sin bio todavía", "color": "#7c3aed", "emoji": "🌙", "estado": "En línea", "foto_url": "", "banner": "#1a1a2e", "n_amigos": n_amigos, "n_grupos": n_grupos}
+    base = {"usuario": usuario, "bio": "Sin bio todavía", "color": "#7c3aed", "emoji": "🌙", "estado": "En línea", "foto_url": "", "banner": "#1a1a2e", "n_amigos": n_amigos, "n_grupos": n_grupos, "rol": get_rol(usuario)}
     if p:
         try:
             base["bio"] = p["bio"] or base["bio"]
@@ -89,6 +141,12 @@ def login():
     if request.method == "POST":
         u = request.form.get("usuario", "").strip()
         c = request.form.get("clave", "")
+        b = esta_baneado(u)
+        if b:
+            if b["tipo"] == "perma":
+                return "⛔ Estás baneado permanentemente de NoctaChat. <a href='/login'>Volver</a>"
+            else:
+                return "⏳ Estás suspendido. Vuelve más tarde. <a href='/login'>Volver</a>"
         conn = get_db()
         fila = ex(conn, "SELECT * FROM usuarios WHERE usuario=? AND clave=?", (u, c)).fetchone()
         conn.close()
@@ -104,6 +162,8 @@ def registro():
         c = request.form.get("clave", "")
         if not u or not c:
             return "Faltan datos. <a href='/registro'>Volver</a>"
+        if esta_baneado(u):
+            return "⛔ Ese usuario está baneado. <a href='/registro'>Volver</a>"
         conn = get_db()
         existe = ex(conn, "SELECT * FROM usuarios WHERE usuario=?", (u,)).fetchone()
         if existe:
@@ -130,13 +190,13 @@ def mi_perfil():
     if "usuario" not in session:
         return redirect("/login")
     yo = session["usuario"]
-    return render_template("perfil.html", usuario=yo, perfil=get_perfil(yo), es_mio=True)
+    return render_template("perfil.html", usuario=yo, perfil=get_perfil(yo), es_mio=True, roles=get_all_roles(), mi_rol=get_rol(yo))
 @app.route("/perfil/<nombre>")
 def ver_perfil(nombre):
     if "usuario" not in session:
         return redirect("/login")
     yo = session["usuario"]
-    return render_template("perfil.html", usuario=yo, perfil=get_perfil(nombre), es_mio=(nombre == yo))
+    return render_template("perfil.html", usuario=yo, perfil=get_perfil(nombre), es_mio=(nombre == yo), roles=get_all_roles(), mi_rol=get_rol(yo))
 @app.route("/editar_perfil", methods=["GET", "POST"])
 def editar_perfil():
     if "usuario" not in session:
@@ -165,19 +225,19 @@ def editar_perfil():
 def global_page():
     if "usuario" not in session:
         return redirect("/login")
-    return render_template("global.html", usuario=session["usuario"], perfiles=get_all_perfiles())
+    return render_template("global.html", usuario=session["usuario"], perfiles=get_all_perfiles(), roles=get_all_roles(), mi_rol=get_rol(session["usuario"]), mi_perfil=get_perfil(session["usuario"]))
 @app.route("/grupos")
 def grupos():
     if "usuario" not in session:
         return redirect("/login")
     yo = session["usuario"]
-    return render_template("grupos.html", usuario=yo, grupos=mis_grupos(yo), perfiles=get_all_perfiles())
+    return render_template("grupos.html", usuario=yo, grupos=mis_grupos(yo), perfiles=get_all_perfiles(), roles=get_all_roles(), mi_rol=get_rol(yo), mi_perfil=get_perfil(yo))
 @app.route("/chats")
 def chats():
     if "usuario" not in session:
         return redirect("/login")
     yo = session["usuario"]
-    return render_template("chats.html", usuario=yo, mis_amigos=mis_amigos_list(yo), perfiles=get_all_perfiles())
+    return render_template("chats.html", usuario=yo, mis_amigos=mis_amigos_list(yo), perfiles=get_all_perfiles(), roles=get_all_roles(), mi_rol=get_rol(yo), mi_perfil=get_perfil(yo))
 @app.route("/crear_grupo", methods=["GET", "POST"])
 def crear_grupo():
     if "usuario" not in session:
@@ -210,6 +270,8 @@ def chat_sala(sala_id, titulo, otro=None, tipo=None):
     if "usuario" not in session:
         return redirect("/login")
     yo = session["usuario"]
+    if esta_baneado(yo):
+        return "⛔ Estás baneado / suspendido. <a href='/logout'>Salir</a>"
     conn = get_db()
     if request.method == "POST":
         texto = request.form.get("texto", "").strip()
@@ -229,16 +291,16 @@ def chat_sala(sala_id, titulo, otro=None, tipo=None):
         return redirect("/global")
     mensajes = ex(conn, "SELECT * FROM mensajes WHERE sala=? ORDER BY id ASC LIMIT 500", (sala_id,)).fetchall()
     conn.close()
-    return render_template("chat.html", usuario=yo, titulo=titulo, mensajes=mensajes, otro=otro, tipo=tipo, grupos=mis_grupos(yo), mis_amigos=mis_amigos_list(yo), perfiles=get_all_perfiles(), mi_perfil=get_perfil(yo))
+    return render_template("chat.html", usuario=yo, titulo=titulo, mensajes=mensajes, otro=otro, tipo=tipo, grupos=mis_grupos(yo), mis_amigos=mis_amigos_list(yo), perfiles=get_all_perfiles(), mi_perfil=get_perfil(yo), roles=get_all_roles(), mi_rol=get_rol(yo))
 @app.route("/api/mensajes/<path:sala_id>")
 def api_mensajes(sala_id):
     if "usuario" not in session:
         return jsonify([])
     conn = get_db()
     sala_real = urllib.parse.unquote(sala_id)
-    filas = ex(conn, "SELECT usuario, texto, hora FROM mensajes WHERE sala=? ORDER BY id ASC LIMIT 500", (sala_real,)).fetchall()
+    filas = ex(conn, "SELECT id, usuario, texto, hora FROM mensajes WHERE sala=? ORDER BY id ASC LIMIT 500", (sala_real,)).fetchall()
     conn.close()
-    return jsonify([{"usuario": r["usuario"], "texto": r["texto"], "hora": r["hora"]} for r in filas])
+    return jsonify([{"id": r["id"], "usuario": r["usuario"], "texto": r["texto"], "hora": r["hora"]} for r in filas])
 @app.route("/general1", methods=["GET", "POST"])
 def general1():
     return chat_sala("general1", "General 1")
@@ -268,6 +330,8 @@ def privado(otro):
     if "usuario" not in session:
         return redirect("/login")
     yo = session["usuario"]
+    if esta_baneado(yo):
+        return "⛔ Estás baneado / suspendido. <a href='/logout'>Salir</a>"
     conn = get_db()
     b1 = ex(conn, "SELECT * FROM bloqueados WHERE yo=? AND bloqueado=?", (yo, otro)).fetchone()
     b2 = ex(conn, "SELECT * FROM bloqueados WHERE yo=? AND bloqueado=?", (otro, yo)).fetchone()
@@ -285,7 +349,69 @@ def privado(otro):
         return redirect(f"/privado/{otro}")
     mensajes = ex(conn, "SELECT * FROM mensajes WHERE sala=? ORDER BY id ASC LIMIT 500", (sala_id,)).fetchall()
     conn.close()
-    return render_template("chat.html", usuario=yo, titulo=f"Chat con {otro}", mensajes=mensajes, otro=otro, tipo="privado", grupos=mis_grupos(yo), mis_amigos=mis_amigos_list(yo), perfiles=get_all_perfiles(), mi_perfil=get_perfil(yo))
+    return render_template("chat.html", usuario=yo, titulo=f"Chat con {otro}", mensajes=mensajes, otro=otro, tipo="privado", grupos=mis_grupos(yo), mis_amigos=mis_amigos_list(yo), perfiles=get_all_perfiles(), mi_perfil=get_perfil(yo), roles=get_all_roles(), mi_rol=get_rol(yo))
+@app.route("/mensaje/<int:mid>/borrar")
+def borrar_mensaje(mid):
+    if "usuario" not in session:
+        return redirect("/login")
+    yo = session["usuario"]
+    conn = get_db()
+    m = ex(conn, "SELECT * FROM mensajes WHERE id=?", (mid,)).fetchone()
+    if not m:
+        conn.close()
+        return redirect("/global")
+    if not puede_borrar_mensaje(yo, m["usuario"]):
+        conn.close()
+        return "No puedes borrar este mensaje. <a href='/global'>Volver</a>"
+    sala = m["sala"]
+    ex(conn, "DELETE FROM mensajes WHERE id=?", (mid,))
+    conn.commit()
+    conn.close()
+    if sala.startswith("grupo:"):
+        return redirect("/grupo/" + urllib.parse.quote(sala[6:]))
+    if sala.startswith("priv:"):
+        partes = sala[5:].split("|")
+        otro = partes[0] if partes[1] == yo else partes[1]
+        return redirect(f"/privado/{otro}")
+    if sala.startswith("sala:"):
+        return redirect(f"/sala/{sala[5:]}")
+    if sala == "general1":
+        return redirect("/general1")
+    if sala == "general2":
+        return redirect("/general2")
+    return redirect("/global")
+@app.route("/mensaje/<int:mid>/editar", methods=["GET", "POST"])
+def editar_mensaje(mid):
+    if "usuario" not in session:
+        return redirect("/login")
+    yo = session["usuario"]
+    conn = get_db()
+    m = ex(conn, "SELECT * FROM mensajes WHERE id=?", (mid,)).fetchone()
+    if not m or m["usuario"] != yo:
+        conn.close()
+        return "Solo puedes editar tus mensajes. <a href='/global'>Volver</a>"
+    if request.method == "POST":
+        nuevo = request.form.get("texto", "").strip()[:2000]
+        if nuevo:
+            ex(conn, "UPDATE mensajes SET texto=? WHERE id=?", (nuevo, mid))
+            conn.commit()
+        sala = m["sala"]
+        conn.close()
+        if sala.startswith("grupo:"):
+            return redirect("/grupo/" + urllib.parse.quote(sala[6:]))
+        if sala.startswith("priv:"):
+            partes = sala[5:].split("|")
+            otro = partes[0] if partes[1] == yo else partes[1]
+            return redirect(f"/privado/{otro}")
+        if sala.startswith("sala:"):
+            return redirect(f"/sala/{sala[5:]}")
+        if sala == "general1":
+            return redirect("/general1")
+        if sala == "general2":
+            return redirect("/general2")
+        return redirect("/global")
+    conn.close()
+    return f'''<body style="background:#0b0b14;color:#fff;font-family:Arial;padding:20px"><h2>✏️ Editar mensaje</h2><form method="POST"><textarea name="texto" style="width:100%;height:100px;background:#1c1c33;color:#fff;border:none;border-radius:12px;padding:12px;font-size:16px">{m["texto"]}</textarea><br><br><button style="background:#7c3aed;color:#fff;border:none;padding:12px 20px;border-radius:12px;font-weight:bold">Guardar</button> <a href="/global" style="color:#c4b5fd">Cancelar</a></form></body>'''
 @app.route("/amigos")
 def amigos():
     if "usuario" not in session:
@@ -297,13 +423,13 @@ def amigos():
     soli_enviadas = [r["para"] for r in ex(conn, "SELECT para FROM solicitudes WHERE de=?", (yo,)).fetchall()]
     bloqueados = [r["bloqueado"] for r in ex(conn, "SELECT bloqueado FROM bloqueados WHERE yo=?", (yo,)).fetchall()]
     conn.close()
-    return render_template("amigos.html", usuario=yo, usuarios=usuarios, mis_amigos=mis_amigos_list(yo), mis_solicitudes=soli, solicitudes_enviadas=soli_enviadas, bloqueados=bloqueados, perfiles=get_all_perfiles())
+    return render_template("amigos.html", usuario=yo, usuarios=usuarios, mis_amigos=mis_amigos_list(yo), mis_solicitudes=soli, solicitudes_enviadas=soli_enviadas, bloqueados=bloqueados, perfiles=get_all_perfiles(), roles=get_all_roles(), mi_rol=get_rol(yo), mi_perfil=get_perfil(yo))
 @app.route("/anadir/<quien>")
 def anadir(quien):
     if "usuario" not in session:
         return redirect("/login")
     yo = session["usuario"]
-    if quien != yo:
+    if quien != yo and quien != OWNER_USERNAME:
         conn = get_db()
         ex(conn, "INSERT INTO solicitudes (de, para) VALUES (?,?) ON CONFLICT (de, para) DO NOTHING", (yo, quien))
         conn.commit()
@@ -336,6 +462,8 @@ def bloquear(quien):
     if "usuario" not in session:
         return redirect("/login")
     yo = session["usuario"]
+    if quien == OWNER_USERNAME:
+        return "No puedes bloquear al dueño. <a href='/amigos'>Volver</a>"
     conn = get_db()
     ex(conn, "INSERT INTO bloqueados (yo, bloqueado) VALUES (?,?) ON CONFLICT (yo, bloqueado) DO NOTHING", (yo, quien))
     conn.commit()
@@ -356,6 +484,8 @@ def reportar(quien):
     if "usuario" not in session:
         return redirect("/login")
     yo = session["usuario"]
+    if quien == OWNER_USERNAME:
+        return "No puedes reportar al dueño. <a href='/amigos'>Volver</a>"
     conn = get_db()
     ex(conn, "INSERT INTO reportes (de, contra, motivo, fecha) VALUES (?,?,?,?)", (yo, quien, "reportado", str(time.time())))
     conn.commit()
@@ -383,7 +513,7 @@ def invitar_grupo(nombre):
     miembros = [r["usuario"] for r in ex(conn, "SELECT usuario FROM grupo_miembros WHERE grupo=?", (nombre,)).fetchall()]
     conn.close()
     no_miembros = [u for u in todos if u not in miembros]
-    return render_template("invitar_grupo.html", usuario=yo, grupo=nombre, usuarios=no_miembros, miembros=miembros, perfiles=get_all_perfiles())
+    return render_template("invitar_grupo.html", usuario=yo, grupo=nombre, usuarios=no_miembros, miembros=miembros, perfiles=get_all_perfiles(), roles=get_all_roles())
 @app.route("/grupo/<path:nombre>/invitar/<quien>")
 def invitar_uno(nombre, quien):
     if "usuario" not in session:
@@ -411,6 +541,98 @@ def salir_grupo(nombre):
     conn.commit()
     conn.close()
     return redirect("/grupos")
+@app.route("/admin")
+def admin_panel():
+    if "usuario" not in session:
+        return redirect("/login")
+    yo = session["usuario"]
+    if get_rol(yo) not in ("owner", "admin"):
+        return "No tienes permiso. <a href='/global'>Volver</a>"
+    conn = get_db()
+    usuarios = [r["usuario"] for r in ex(conn, "SELECT usuario FROM usuarios").fetchall()]
+    baneos = {r["usuario"]: r for r in ex(conn, "SELECT * FROM baneos").fetchall()}
+    reportes = ex(conn, "SELECT * FROM reportes ORDER BY id DESC LIMIT 50").fetchall()
+    conn.close()
+    return render_template("admin.html", usuario=yo, mi_rol=get_rol(yo), usuarios=usuarios, roles=get_all_roles(), baneos=baneos, reportes=reportes, perfiles=get_all_perfiles(), owner=OWNER_USERNAME)
+@app.route("/admin/dar_rol/<quien>/<rol>")
+def dar_rol(quien, rol):
+    if "usuario" not in session:
+        return redirect("/login")
+    yo = session["usuario"]
+    if get_rol(yo) != "owner":
+        return "Solo el dueño puede dar roles. <a href='/admin'>Volver</a>"
+    if quien == OWNER_USERNAME or rol not in ("admin", "mod", "user"):
+        return redirect("/admin")
+    conn = get_db()
+    if rol == "user":
+        ex(conn, "DELETE FROM roles WHERE usuario=?", (quien,))
+    else:
+        ex(conn, "INSERT INTO roles (usuario, rol) VALUES (?,?) ON CONFLICT (usuario) DO UPDATE SET rol=excluded.rol", (quien, rol))
+    conn.commit()
+    conn.close()
+    return redirect("/admin")
+@app.route("/admin/ban/<quien>")
+def ban_perma(quien):
+    if "usuario" not in session:
+        return redirect("/login")
+    yo = session["usuario"]
+    if get_rol(yo) not in ("owner", "admin"):
+        return "No tienes permiso."
+    if quien == OWNER_USERNAME or (get_rol(quien) == "admin" and get_rol(yo) != "owner"):
+        return "No puedes banear a esta persona. <a href='/admin'>Volver</a>"
+    conn = get_db()
+    ex(conn, "INSERT INTO baneos (usuario, tipo, hasta, motivo, por) VALUES (?,?,?,?,?) ON CONFLICT (usuario) DO UPDATE SET tipo=excluded.tipo, hasta=excluded.hasta, motivo=excluded.motivo, por=excluded.por", (quien, "perma", 9999999999, "Perma ban", yo))
+    conn.commit()
+    conn.close()
+    return redirect("/admin")
+@app.route("/admin/suspender/<quien>/<int:horas>")
+def suspender(quien, horas):
+    if "usuario" not in session:
+        return redirect("/login")
+    yo = session["usuario"]
+    mi_rol = get_rol(yo)
+    if mi_rol not in ("owner", "admin", "mod"):
+        return "No tienes permiso."
+    if quien == OWNER_USERNAME:
+        return "No puedes suspender al dueño."
+    if mi_rol == "mod" and horas > 4:
+        horas = 4
+    if mi_rol == "mod" and get_rol(quien) in ("admin", "owner"):
+        return "Un mod no puede suspender a un admin."
+    if mi_rol == "admin" and get_rol(quien) == "admin" and yo != OWNER_USERNAME:
+        return "No puedes suspender a otro admin."
+    conn = get_db()
+    ex(conn, "INSERT INTO baneos (usuario, tipo, hasta, motivo, por) VALUES (?,?,?,?,?) ON CONFLICT (usuario) DO UPDATE SET tipo=excluded.tipo, hasta=excluded.hasta, motivo=excluded.motivo, por=excluded.por", (quien, "suspend", time.time() + horas*3600, f"Suspendido {horas}h", yo))
+    conn.commit()
+    conn.close()
+    return redirect("/admin")
+@app.route("/admin/desbanear/<quien>")
+def desbanear(quien):
+    if "usuario" not in session:
+        return redirect("/login")
+    yo = session["usuario"]
+    if get_rol(yo) not in ("owner", "admin"):
+        return "No tienes permiso."
+    conn = get_db()
+    ex(conn, "DELETE FROM baneos WHERE usuario=?", (quien,))
+    conn.commit()
+    conn.close()
+    return redirect("/admin")
+@app.route("/admin/borrar_grupo/<path:nombre>")
+def admin_borrar_grupo(nombre):
+    if "usuario" not in session:
+        return redirect("/login")
+    yo = session["usuario"]
+    if get_rol(yo) not in ("owner", "admin"):
+        return "No tienes permiso."
+    nombre = urllib.parse.unquote(nombre)
+    conn = get_db()
+    ex(conn, "DELETE FROM grupo_miembros WHERE grupo=?", (nombre,))
+    ex(conn, "DELETE FROM grupos WHERE nombre=?", (nombre,))
+    ex(conn, "DELETE FROM mensajes WHERE sala=?", (f"grupo:{nombre}",))
+    conn.commit()
+    conn.close()
+    return redirect("/admin")
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
     app.run(host="0.0.0.0", port=port, debug=True)
