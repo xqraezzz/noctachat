@@ -11,6 +11,9 @@ body{background:#0b0b14;color:#fff;font-family:Arial,sans-serif;height:100dvh;di
 .top{background:#151528;height:56px;padding:0 14px;display:flex;align-items:center;gap:12px;border-bottom:2px solid #7c3aed;flex-shrink:0}
 .top a{color:#c4b5fd;text-decoration:none;font-weight:bold;font-size:14px}
 .top h2{flex:1;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nav-pc{display:flex;gap:6px}
+.nav-pc a{background:#1c1c33;padding:8px 12px;border-radius:10px;color:#fff;text-decoration:none;font-size:13px;font-weight:bold}
+.nav-pc a:hover{background:#7c3aed}
 .tabs{display:flex;background:#1a1a2e;flex-shrink:0}
 .tabs a{flex:1;text-align:center;padding:11px 2px;color:#aaa;text-decoration:none;font-weight:bold;font-size:14px}
 .tabs a.activo{color:#fff;background:#7c3aed}
@@ -38,12 +41,12 @@ body{background:#0b0b14;color:#fff;font-family:Arial,sans-serif;height:100dvh;di
 .bottom form{display:flex;gap:8px;align-items:flex-end}
 .bottom textarea{flex:1;min-width:0;padding:12px;border:none;border-radius:12px;background:#2d2d44;color:#fff;font-size:16px;outline:none;resize:none;min-height:46px;max-height:120px}
 .bottom button{background:#7c3aed;color:#fff;border:none;padding:12px 18px;border-radius:12px;font-weight:bold;cursor:pointer;height:46px;flex-shrink:0}
-@media(max-width:900px){.side{display:none}.tabs{display:flex}}
+@media(max-width:900px){.side{display:none}.tabs{display:flex}.nav-pc{display:none}}
 @media(min-width:901px){.tabs{display:none}}
 </style>
 </head>
 <body>
-<div class="top"><a href="/">← Volver</a><h2>🌙 {{ titulo }}</h2><span style="font-size:13px;color:#aaa">{{ usuario }}</span></div>
+<div class="top"><a href="/global">← Volver</a><h2>🌙 {{ titulo }}</h2><div class="nav-pc"><a href="/global">Global</a><a href="/grupos">Grupo</a><a href="/chats">Chats</a><a href="/amigos">Amigos</a></div><span style="font-size:13px;color:#aaa">{{ usuario }}</span></div>
 <div class="tabs"><a href="/global">Global</a><a href="/grupos">Grupo</a><a href="/chats">Chats</a></div>
 <div class="main">
 <div class="side">
@@ -54,6 +57,9 @@ body{background:#0b0b14;color:#fff;font-family:Arial,sans-serif;height:100dvh;di
 {% elif tipo == 'privado' %}
 <h3>🟢 Mis Chats Privados</h3>
 {% for a in mis_amigos %}<a class="item chat-item {% if otro == a %}activo{% endif %}" href="/privado/{{ a }}"><div class="avatar">{{ a[0]|upper }}</div><div class="item-text"><b>{{ a }}</b><span>Privado</span></div><div class="dot"></div></a>{% endfor %}
+{% elif tipo == 'sala' %}
+<h3>🏠 Sala</h3>
+<a class="item chat-item activo" href="/sala/{{ otro }}"><div class="avatar gris">🏠</div><div class="item-text"><b>{{ otro }}</b><span>Sala actual</span></div><div class="dot"></div></a>
 {% else %}
 <h3>💬 Global</h3>
 <a class="item chat-item {% if titulo == 'General 1' %}activo{% endif %}" href="/general1"><div class="avatar gris">💬</div><div class="item-text"><b>General 1</b><span>Chat de todos</span></div><div class="dot"></div></a>
@@ -64,6 +70,7 @@ body{background:#0b0b14;color:#fff;font-family:Arial,sans-serif;height:100dvh;di
 <div class="chat-head">
 {% if tipo == 'privado' %}<div class="avatar">{{ otro[0]|upper }}</div>
 {% elif tipo == 'grupo' %}<div class="avatar gris">👥</div>
+{% elif tipo == 'sala' %}<div class="avatar gris">🏠</div>
 {% else %}<div class="avatar gris">💬</div>{% endif %}
 <b>{{ titulo }}</b><span style="color:#22c55e;font-size:12px">● En línea</span>
 </div>

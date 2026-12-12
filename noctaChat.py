@@ -11,8 +11,7 @@ USE_PG = bool(DATABASE_URL)
 
 def get_db():
     if USE_PG:
-        conn = psycopg2.connect(DATABASE_URL, sslmode="require", cursor_factory=psycopg2.extras.RealDictCursor)
-        return conn
+        return psycopg2.connect(DATABASE_URL, sslmode="require", cursor_factory=psycopg2.extras.RealDictCursor)
     conn = sqlite3.connect("nocta.db")
     conn.row_factory = sqlite3.Row
     return conn
@@ -21,22 +20,21 @@ def ex(conn, sql, params=()):
     cur = conn.cursor()
     if USE_PG:
         sql = sql.replace("?", "%s")
-        sql = sql.replace("INTEGER PRIMARY KEY AUTOINCREMENT", "SERIAL PRIMARY KEY")
-        sql = sql.replace("AUTOINCREMENT", "")
     cur.execute(sql, params)
     return cur
 
 def init_db():
     conn = get_db()
     ex(conn, "CREATE TABLE IF NOT EXISTS usuarios (usuario TEXT PRIMARY KEY, clave TEXT)")
-    ex(conn, "CREATE TABLE IF NOT EXISTS mensajes (id SERIAL PRIMARY KEY, sala TEXT, usuario TEXT, texto TEXT, hora TEXT)")
+    # ARREGLADO: INTEGER PRIMARY KEY AUTOINCREMENT funciona en Postgres y SQLite
+    ex(conn, "CREATE TABLE IF NOT EXISTS mensajes (id INTEGER PRIMARY KEY AUTOINCREMENT, sala TEXT, usuario TEXT, texto TEXT, hora TEXT)")
     ex(conn, "CREATE TABLE IF NOT EXISTS grupos (nombre TEXT PRIMARY KEY, creador TEXT)")
     ex(conn, "CREATE TABLE IF NOT EXISTS grupo_miembros (grupo TEXT, usuario TEXT, PRIMARY KEY (grupo, usuario))")
     ex(conn, "CREATE TABLE IF NOT EXISTS salas (nombre TEXT PRIMARY KEY)")
     ex(conn, "CREATE TABLE IF NOT EXISTS amistades (usuario1 TEXT, usuario2 TEXT, PRIMARY KEY (usuario1, usuario2))")
     ex(conn, "CREATE TABLE IF NOT EXISTS solicitudes (de TEXT, para TEXT, PRIMARY KEY (de, para))")
     ex(conn, "CREATE TABLE IF NOT EXISTS bloqueados (yo TEXT, bloqueado TEXT, PRIMARY KEY (yo, bloqueado))")
-    ex(conn, "CREATE TABLE IF NOT EXISTS reportes (id SERIAL PRIMARY KEY, de TEXT, contra TEXT, motivo TEXT, fecha TEXT)")
+    ex(conn, "CREATE TABLE IF NOT EXISTS reportes (id INTEGER PRIMARY KEY AUTOINCREMENT, de TEXT, contra TEXT, motivo TEXT, fecha TEXT)")
     conn.commit()
     conn.close()
 init_db()
@@ -101,8 +99,7 @@ def index():
 def global_page():
     if "usuario" not in session:
         return redirect("/login")
-    yo = session["usuario"]
-    return render_template("global.html", usuario=yo)
+    return render_template("global.html", usuario=session["usuario"])
 
 @app.route("/grupos")
 def grupos():
@@ -140,13 +137,13 @@ def crear_sala():
         return redirect("/login")
     if request.method == "POST":
         nombre = request.form.get("nombre", "").strip()
-        yo = session["usuario"]
         if nombre:
             conn = get_db()
-            ex(conn, "INSERT INTO salas (nombre) VALUES (?) ON CONFLICT (nombre) DO NOTHING", (yo,))
+            # ARREGLADO: antes guardaba (yo,) ahora guarda (nombre,)
+            ex(conn, "INSERT INTO salas (nombre) VALUES (?) ON CONFLICT (nombre) DO NOTHING", (nombre,))
             conn.commit()
             conn.close()
-            return redirect(f"/sala/{yo}")
+            return redirect(f"/sala/{nombre}")
     return render_template("crear_sala.html")
 
 def chat_sala(sala_id, titulo, otro=None, tipo=None):
@@ -170,7 +167,8 @@ def chat_sala(sala_id, titulo, otro=None, tipo=None):
         if sala_id == "general2":
             return redirect("/general2")
         return redirect("/global")
-    mensajes = ex(conn, "SELECT * FROM mensajes WHERE sala=? ORDER BY hora ASC LIMIT 500", (sala_id,)).fetchall()
+    # ARREGLADO: ORDER BY id, no por hora (hora es texto y desordena)
+    mensajes = ex(conn, "SELECT * FROM mensajes WHERE sala=? ORDER BY id ASC LIMIT 500", (sala_id,)).fetchall()
     conn.close()
     return render_template("chat.html", usuario=yo, titulo=titulo, mensajes=mensajes, otro=otro, tipo=tipo, grupos=mis_grupos(yo), mis_amigos=mis_amigos_list(yo))
 
@@ -180,7 +178,7 @@ def api_mensajes(sala_id):
         return jsonify([])
     conn = get_db()
     sala_real = urllib.parse.unquote(sala_id)
-    filas = ex(conn, "SELECT usuario, texto, hora FROM mensajes WHERE sala=? ORDER BY hora ASC LIMIT 500", (sala_real,)).fetchall()
+    filas = ex(conn, "SELECT usuario, texto, hora FROM mensajes WHERE sala=? ORDER BY id ASC LIMIT 500", (sala_real,)).fetchall()
     conn.close()
     return jsonify([{"usuario": r["usuario"], "texto": r["texto"], "hora": r["hora"]} for r in filas])
 
@@ -201,7 +199,8 @@ def grupo_chat(nombre):
     conn = get_db()
     es_miembro = ex(conn, "SELECT * FROM grupo_miembros WHERE grupo=? AND usuario=?", (nombre, yo)).fetchone()
     if not es_miembro:
-        ex(conn, "INSERT INTO grupo_miembros VALUES (?,?)", (nombre, yo))
+        # ARREGLADO: ON CONFLICT para no petar si entras 2 veces
+        ex(conn, "INSERT INTO grupo_miembros (grupo, usuario) VALUES (?,?) ON CONFLICT (grupo, usuario) DO NOTHING", (nombre, yo))
         conn.commit()
     conn.close()
     return chat_sala(f"grupo:{nombre}", f"Grupo: {nombre}", otro=nombre, tipo="grupo")
@@ -232,7 +231,7 @@ def privado(otro):
             conn.commit()
         conn.close()
         return redirect(f"/privado/{otro}")
-    mensajes = ex(conn, "SELECT * FROM mensajes WHERE sala=? ORDER BY hora ASC LIMIT 500", (sala_id,)).fetchall()
+    mensajes = ex(conn, "SELECT * FROM mensajes WHERE sala=? ORDER BY id ASC LIMIT 500", (sala_id,)).fetchall()
     conn.close()
     return render_template("chat.html", usuario=yo, titulo=f"Chat con {otro}", mensajes=mensajes, otro=otro, tipo="privado", grupos=mis_grupos(yo), mis_amigos=mis_amigos_list(yo))
 
