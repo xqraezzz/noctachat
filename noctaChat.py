@@ -2,26 +2,22 @@ import os, sqlite3, time, urllib.parse
 from flask import Flask, render_template, request, redirect, session, jsonify
 import psycopg2
 import psycopg2.extras
-
 app = Flask(__name__)
 app.secret_key = "noctachat_secreto_123"
 DATABASE_URL = os.environ.get("DATABASE_URL")
 USE_PG = bool(DATABASE_URL)
-
 def get_db():
     if USE_PG:
         return psycopg2.connect(DATABASE_URL, sslmode="require", cursor_factory=psycopg2.extras.RealDictCursor)
     conn = sqlite3.connect("nocta.db")
     conn.row_factory = sqlite3.Row
     return conn
-
 def ex(conn, sql, params=()):
     cur = conn.cursor()
     if USE_PG:
         sql = sql.replace("?", "%s")
     cur.execute(sql, params)
     return cur
-
 def init_db():
     conn = get_db()
     if USE_PG:
@@ -49,19 +45,16 @@ def init_db():
             conn.rollback()
     conn.close()
 init_db()
-
 def mis_grupos(usuario):
     conn = get_db()
     filas = ex(conn, "SELECT grupo FROM grupo_miembros WHERE usuario=?", (usuario,)).fetchall()
     conn.close()
     return [r["grupo"] for r in filas]
-
 def mis_amigos_list(usuario):
     conn = get_db()
     filas = ex(conn, "SELECT usuario2 FROM amistades WHERE usuario1=?", (usuario,)).fetchall()
     conn.close()
     return [r["usuario2"] for r in filas]
-
 def get_perfil(usuario):
     conn = get_db()
     p = ex(conn, "SELECT * FROM perfiles WHERE usuario=?", (usuario,)).fetchone()
@@ -80,9 +73,7 @@ def get_perfil(usuario):
         except Exception:
             pass
     return base
-
 def get_all_perfiles():
-    # Devuelve un diccionario {usuario: perfil} para usar en las listas y chats
     conn = get_db()
     filas = ex(conn, "SELECT * FROM perfiles").fetchall()
     conn.close()
@@ -93,7 +84,6 @@ def get_all_perfiles():
         except Exception:
             pass
     return d
-
 @app.route("/login", methods=["GET", "POST"])
 def login():
     if request.method == "POST":
@@ -107,7 +97,6 @@ def login():
             return redirect("/global")
         return "Usuario o contraseña incorrectos. <a href='/login'>Volver</a>"
     return render_template("login.html")
-
 @app.route("/registro", methods=["GET", "POST"])
 def registro():
     if request.method == "POST":
@@ -127,32 +116,27 @@ def registro():
         session["usuario"] = u
         return redirect("/global")
     return render_template("registro.html")
-
 @app.route("/logout")
 def logout():
     session.clear()
     return redirect("/login")
-
 @app.route("/")
 def index():
     if "usuario" not in session:
         return redirect("/login")
     return redirect("/global")
-
 @app.route("/perfil")
 def mi_perfil():
     if "usuario" not in session:
         return redirect("/login")
     yo = session["usuario"]
     return render_template("perfil.html", usuario=yo, perfil=get_perfil(yo), es_mio=True)
-
 @app.route("/perfil/<nombre>")
 def ver_perfil(nombre):
     if "usuario" not in session:
         return redirect("/login")
     yo = session["usuario"]
     return render_template("perfil.html", usuario=yo, perfil=get_perfil(nombre), es_mio=(nombre == yo))
-
 @app.route("/editar_perfil", methods=["GET", "POST"])
 def editar_perfil():
     if "usuario" not in session:
@@ -177,27 +161,23 @@ def editar_perfil():
         conn.close()
         return redirect("/perfil")
     return render_template("editar_perfil.html", usuario=yo, perfil=get_perfil(yo))
-
 @app.route("/global")
 def global_page():
     if "usuario" not in session:
         return redirect("/login")
     return render_template("global.html", usuario=session["usuario"], perfiles=get_all_perfiles())
-
 @app.route("/grupos")
 def grupos():
     if "usuario" not in session:
         return redirect("/login")
     yo = session["usuario"]
     return render_template("grupos.html", usuario=yo, grupos=mis_grupos(yo), perfiles=get_all_perfiles())
-
 @app.route("/chats")
 def chats():
     if "usuario" not in session:
         return redirect("/login")
     yo = session["usuario"]
     return render_template("chats.html", usuario=yo, mis_amigos=mis_amigos_list(yo), perfiles=get_all_perfiles())
-
 @app.route("/crear_grupo", methods=["GET", "POST"])
 def crear_grupo():
     if "usuario" not in session:
@@ -213,7 +193,6 @@ def crear_grupo():
             conn.close()
             return redirect("/grupo/" + urllib.parse.quote(nombre))
     return render_template("crear_grupo.html")
-
 @app.route("/crear_sala", methods=["GET", "POST"])
 def crear_sala():
     if "usuario" not in session:
@@ -227,7 +206,6 @@ def crear_sala():
             conn.close()
             return redirect(f"/sala/{nombre}")
     return render_template("crear_sala.html")
-
 def chat_sala(sala_id, titulo, otro=None, tipo=None):
     if "usuario" not in session:
         return redirect("/login")
@@ -252,7 +230,6 @@ def chat_sala(sala_id, titulo, otro=None, tipo=None):
     mensajes = ex(conn, "SELECT * FROM mensajes WHERE sala=? ORDER BY id ASC LIMIT 500", (sala_id,)).fetchall()
     conn.close()
     return render_template("chat.html", usuario=yo, titulo=titulo, mensajes=mensajes, otro=otro, tipo=tipo, grupos=mis_grupos(yo), mis_amigos=mis_amigos_list(yo), perfiles=get_all_perfiles(), mi_perfil=get_perfil(yo))
-
 @app.route("/api/mensajes/<path:sala_id>")
 def api_mensajes(sala_id):
     if "usuario" not in session:
@@ -262,15 +239,12 @@ def api_mensajes(sala_id):
     filas = ex(conn, "SELECT usuario, texto, hora FROM mensajes WHERE sala=? ORDER BY id ASC LIMIT 500", (sala_real,)).fetchall()
     conn.close()
     return jsonify([{"usuario": r["usuario"], "texto": r["texto"], "hora": r["hora"]} for r in filas])
-
 @app.route("/general1", methods=["GET", "POST"])
 def general1():
     return chat_sala("general1", "General 1")
-
 @app.route("/general2", methods=["GET", "POST"])
 def general2():
     return chat_sala("general2", "General 2")
-
 @app.route("/grupo/<path:nombre>", methods=["GET", "POST"])
 def grupo_chat(nombre):
     if "usuario" not in session:
@@ -284,13 +258,11 @@ def grupo_chat(nombre):
         conn.commit()
     conn.close()
     return chat_sala(f"grupo:{nombre}", f"Grupo: {nombre}", otro=nombre, tipo="grupo")
-
 @app.route("/sala/<creador>", methods=["GET", "POST"])
 def sala_chat(creador):
     if "usuario" not in session:
         return redirect("/login")
     return chat_sala(f"sala:{creador}", f"Sala de {creador}", otro=creador, tipo="sala")
-
 @app.route("/privado/<otro>", methods=["GET", "POST"])
 def privado(otro):
     if "usuario" not in session:
@@ -314,7 +286,6 @@ def privado(otro):
     mensajes = ex(conn, "SELECT * FROM mensajes WHERE sala=? ORDER BY id ASC LIMIT 500", (sala_id,)).fetchall()
     conn.close()
     return render_template("chat.html", usuario=yo, titulo=f"Chat con {otro}", mensajes=mensajes, otro=otro, tipo="privado", grupos=mis_grupos(yo), mis_amigos=mis_amigos_list(yo), perfiles=get_all_perfiles(), mi_perfil=get_perfil(yo))
-
 @app.route("/amigos")
 def amigos():
     if "usuario" not in session:
@@ -323,10 +294,10 @@ def amigos():
     conn = get_db()
     usuarios = [r["usuario"] for r in ex(conn, "SELECT usuario FROM usuarios").fetchall()]
     soli = [r["de"] for r in ex(conn, "SELECT de FROM solicitudes WHERE para=?", (yo,)).fetchall()]
+    soli_enviadas = [r["para"] for r in ex(conn, "SELECT para FROM solicitudes WHERE de=?", (yo,)).fetchall()]
     bloqueados = [r["bloqueado"] for r in ex(conn, "SELECT bloqueado FROM bloqueados WHERE yo=?", (yo,)).fetchall()]
     conn.close()
-    return render_template("amigos.html", usuario=yo, usuarios=usuarios, mis_amigos=mis_amigos_list(yo), mis_solicitudes=soli, bloqueados=bloqueados, perfiles=get_all_perfiles())
-
+    return render_template("amigos.html", usuario=yo, usuarios=usuarios, mis_amigos=mis_amigos_list(yo), mis_solicitudes=soli, solicitudes_enviadas=soli_enviadas, bloqueados=bloqueados, perfiles=get_all_perfiles())
 @app.route("/anadir/<quien>")
 def anadir(quien):
     if "usuario" not in session:
@@ -338,7 +309,6 @@ def anadir(quien):
         conn.commit()
         conn.close()
     return redirect("/amigos")
-
 @app.route("/aceptar/<quien>")
 def aceptar(quien):
     if "usuario" not in session:
@@ -351,7 +321,6 @@ def aceptar(quien):
     conn.commit()
     conn.close()
     return redirect("/amigos")
-
 @app.route("/rechazar/<quien>")
 def rechazar(quien):
     if "usuario" not in session:
@@ -362,7 +331,6 @@ def rechazar(quien):
     conn.commit()
     conn.close()
     return redirect("/amigos")
-
 @app.route("/bloquear/<quien>")
 def bloquear(quien):
     if "usuario" not in session:
@@ -373,7 +341,6 @@ def bloquear(quien):
     conn.commit()
     conn.close()
     return redirect("/amigos")
-
 @app.route("/desbloquear/<quien>")
 def desbloquear(quien):
     if "usuario" not in session:
@@ -384,7 +351,6 @@ def desbloquear(quien):
     conn.commit()
     conn.close()
     return redirect("/amigos")
-
 @app.route("/reportar/<quien>")
 def reportar(quien):
     if "usuario" not in session:
@@ -395,7 +361,6 @@ def reportar(quien):
     conn.commit()
     conn.close()
     return redirect("/amigos")
-
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
     app.run(host="0.0.0.0", port=port, debug=True)

@@ -7,7 +7,7 @@
 .banner{height:110px}
 .cont{max-width:480px;margin:0 auto;padding:0 20px 20px;text-align:center}
 .foto{width:110px;height:110px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:54px;margin:-55px auto 12px;border:4px solid #0b0b14;overflow:hidden;background:#7c3aed}
-.foto img{width:100%;height:100%;object-fit:cover}
+.foto img{width:100%;height:100%;object-fit:cover;border-radius:50%}
 .stats{display:flex;gap:10px;margin:14px 0}
 .stat{flex:1;background:#1c1c33;padding:12px;border-radius:12px}.stat b{display:block;font-size:20px}.stat span{color:#999;font-size:12px}
 .bio{background:#1c1c33;padding:16px;border-radius:14px;margin:14px 0;color:#ddd;line-height:1.4}
@@ -19,7 +19,7 @@
 <div class="top"><a href="/global">← Volver</a><h2>🌙 Perfil</h2><div class="nav-pc"><a href="/global">Global</a><a href="/grupos">Grupo</a><a href="/chats">Chats</a><a href="/amigos">Amigos</a><a href="/perfil">Perfil</a></div><a href="/perfil" style="color:#c4b5fd;font-weight:bold;text-decoration:none;font-size:13px">{{ usuario }}</a></div>
 <div class="banner" style="background:{{ perfil.banner }}"></div>
 <div class="cont">
-<div class="foto" style="background:{{ perfil.color }}">{% if perfil.foto_url %}<img src="{{ perfil.foto_url }}" alt="foto">{% else %}{{ perfil.emoji }}{% endif %}</div>
+<div class="foto" style="background:{{ perfil.color }}">{% if perfil.foto_url %}<img src="{{ perfil.foto_url }}">{% else %}{{ perfil.emoji }}{% endif %}</div>
 <h2>@{{ perfil.usuario }}</h2>
 <p style="color:#22c55e;font-size:13px;margin-top:4px">● {{ perfil.estado }}</p>
 <div class="stats"><div class="stat"><b>{{ perfil.n_amigos }}</b><span>Amigos</span></div><div class="stat"><b>{{ perfil.n_grupos }}</b><span>Grupos</span></div></div>
