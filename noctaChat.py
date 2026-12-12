@@ -25,16 +25,21 @@ def ex(conn, sql, params=()):
 
 def init_db():
     conn = get_db()
+    if USE_PG:
+        id_mensajes = "id SERIAL PRIMARY KEY"
+        id_reportes = "id SERIAL PRIMARY KEY"
+    else:
+        id_mensajes = "id INTEGER PRIMARY KEY AUTOINCREMENT"
+        id_reportes = "id INTEGER PRIMARY KEY AUTOINCREMENT"
     ex(conn, "CREATE TABLE IF NOT EXISTS usuarios (usuario TEXT PRIMARY KEY, clave TEXT)")
-    # ARREGLADO: INTEGER PRIMARY KEY AUTOINCREMENT funciona en Postgres y SQLite
-    ex(conn, "CREATE TABLE IF NOT EXISTS mensajes (id INTEGER PRIMARY KEY AUTOINCREMENT, sala TEXT, usuario TEXT, texto TEXT, hora TEXT)")
+    ex(conn, f"CREATE TABLE IF NOT EXISTS mensajes ({id_mensajes}, sala TEXT, usuario TEXT, texto TEXT, hora TEXT)")
     ex(conn, "CREATE TABLE IF NOT EXISTS grupos (nombre TEXT PRIMARY KEY, creador TEXT)")
     ex(conn, "CREATE TABLE IF NOT EXISTS grupo_miembros (grupo TEXT, usuario TEXT, PRIMARY KEY (grupo, usuario))")
     ex(conn, "CREATE TABLE IF NOT EXISTS salas (nombre TEXT PRIMARY KEY)")
     ex(conn, "CREATE TABLE IF NOT EXISTS amistades (usuario1 TEXT, usuario2 TEXT, PRIMARY KEY (usuario1, usuario2))")
     ex(conn, "CREATE TABLE IF NOT EXISTS solicitudes (de TEXT, para TEXT, PRIMARY KEY (de, para))")
     ex(conn, "CREATE TABLE IF NOT EXISTS bloqueados (yo TEXT, bloqueado TEXT, PRIMARY KEY (yo, bloqueado))")
-    ex(conn, "CREATE TABLE IF NOT EXISTS reportes (id INTEGER PRIMARY KEY AUTOINCREMENT, de TEXT, contra TEXT, motivo TEXT, fecha TEXT)")
+    ex(conn, f"CREATE TABLE IF NOT EXISTS reportes ({id_reportes}, de TEXT, contra TEXT, motivo TEXT, fecha TEXT)")
     conn.commit()
     conn.close()
 init_db()
@@ -139,7 +144,6 @@ def crear_sala():
         nombre = request.form.get("nombre", "").strip()
         if nombre:
             conn = get_db()
-            # ARREGLADO: antes guardaba (yo,) ahora guarda (nombre,)
             ex(conn, "INSERT INTO salas (nombre) VALUES (?) ON CONFLICT (nombre) DO NOTHING", (nombre,))
             conn.commit()
             conn.close()
@@ -167,7 +171,6 @@ def chat_sala(sala_id, titulo, otro=None, tipo=None):
         if sala_id == "general2":
             return redirect("/general2")
         return redirect("/global")
-    # ARREGLADO: ORDER BY id, no por hora (hora es texto y desordena)
     mensajes = ex(conn, "SELECT * FROM mensajes WHERE sala=? ORDER BY id ASC LIMIT 500", (sala_id,)).fetchall()
     conn.close()
     return render_template("chat.html", usuario=yo, titulo=titulo, mensajes=mensajes, otro=otro, tipo=tipo, grupos=mis_grupos(yo), mis_amigos=mis_amigos_list(yo))
@@ -199,7 +202,6 @@ def grupo_chat(nombre):
     conn = get_db()
     es_miembro = ex(conn, "SELECT * FROM grupo_miembros WHERE grupo=? AND usuario=?", (nombre, yo)).fetchone()
     if not es_miembro:
-        # ARREGLADO: ON CONFLICT para no petar si entras 2 veces
         ex(conn, "INSERT INTO grupo_miembros (grupo, usuario) VALUES (?,?) ON CONFLICT (grupo, usuario) DO NOTHING", (nombre, yo))
         conn.commit()
     conn.close()

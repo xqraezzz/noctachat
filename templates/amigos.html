@@ -3,24 +3,28 @@
 <style>
 *{box-sizing:border-box;margin:0;padding:0}body{background:#0b0b14;color:#fff;font-family:Arial,sans-serif}
 .top{background:#151528;height:56px;padding:0 14px;display:flex;align-items:center;gap:12px;border-bottom:2px solid #7c3aed}.top a{color:#c4b5fd;text-decoration:none;font-weight:bold}.top h2{flex:1}
+.nav-pc{display:flex;gap:6px}.nav-pc a{background:#1c1c33;padding:8px 12px;border-radius:10px;color:#fff;text-decoration:none;font-size:13px;font-weight:bold}.nav-pc a:hover{background:#7c3aed}
 .tabs{display:flex;background:#1a1a2e}.tabs a{flex:1;text-align:center;padding:11px 2px;color:#aaa;text-decoration:none;font-weight:bold}.tabs a.activo{color:#fff;background:#7c3aed}
 .cont{max-width:600px;margin:0 auto;padding:16px}.cont h3{color:#a78bfa;margin:18px 0 10px;font-size:13px;text-transform:uppercase}
 .card{background:#1c1c33;padding:14px;border-radius:12px;margin-bottom:10px;display:flex;align-items:center;gap:10px}.card b{flex:1}
+.avatar{width:40px;height:40px;min-width:40px;border-radius:50%;background:#7c3aed;display:flex;align-items:center;justify-content:center;font-weight:bold}
 .card a{background:#7c3aed;color:#fff;padding:8px 12px;border-radius:10px;text-decoration:none;font-weight:bold;font-size:13px;white-space:nowrap}
 .card a.gris{background:#2a2a45}.card a.rojo{background:#dc2626}
+@media(max-width:900px){.nav-pc{display:none}}
+@media(min-width:901px){.tabs{display:none}}
 </style></head>
 <body>
-<div class="top"><a href="/">← Volver</a><h2>🌙 Amigos</h2><span style="color:#aaa;font-size:13px">{{ usuario }}</span></div>
+<div class="top"><a href="/global">← Volver</a><h2>🌙 Amigos</h2><div class="nav-pc"><a href="/global">Global</a><a href="/grupos">Grupo</a><a href="/chats">Chats</a><a href="/amigos">Amigos</a></div><span style="color:#aaa;font-size:13px">{{ usuario }}</span></div>
 <div class="tabs"><a href="/global">Global</a><a href="/grupos">Grupo</a><a href="/chats">Chats</a></div>
 <div class="cont">
 <h3>📩 Solicitudes</h3>
-{% for s in mis_solicitudes %}<div class="card"><b>👤 {{ s }}</b><a href="/aceptar/{{ s }}">Aceptar</a><a href="/rechazar/{{ s }}" class="gris">Rechazar</a></div>{% endfor %}
+{% for s in mis_solicitudes %}<div class="card"><div class="avatar">{{ s[0]|upper }}</div><b>{{ s }}</b><a href="/aceptar/{{ s }}">Aceptar</a><a href="/rechazar/{{ s }}" class="gris">Rechazar</a></div>{% endfor %}
 {% if not mis_solicitudes %}<p style="color:#888">Sin solicitudes</p>{% endif %}
 <h3>🟢 Mis Amigos</h3>
-{% for a in mis_amigos %}<div class="card"><b>🟢 {{ a }}</b><a href="/privado/{{ a }}">Chat</a><a href="/bloquear/{{ a }}" class="gris">Bloquear</a></div>{% endfor %}
+{% for a in mis_amigos %}<div class="card"><div class="avatar">{{ a[0]|upper }}</div><b>{{ a }}</b><a href="/privado/{{ a }}">Chat</a><a href="/bloquear/{{ a }}" class="gris">Bloquear</a></div>{% endfor %}
 {% if not mis_amigos %}<p style="color:#888">Sin amigos todavía</p>{% endif %}
 <h3>👥 Todos los usuarios</h3>
-{% for u in usuarios %}{% if u != usuario %}<div class="card"><b>👤 {{ u }}</b><a href="/anadir/{{ u }}">+ Añadir</a></div>{% endif %}{% endfor %}
+{% for u in usuarios %}{% if u != usuario %}<div class="card"><div class="avatar">{{ u[0]|upper }}</div><b>{{ u }}</b><a href="/anadir/{{ u }}">+ Añadir</a></div>{% endif %}{% endfor %}
 <h3>🚫 Bloqueados</h3>
-{% for b in bloqueados %}<div class="card"><b>🚫 {{ b }}</b><a href="/desbloquear/{{ b }}" class="gris">Desbloquear</a></div>{% endfor %}
+{% for b in bloqueados %}<div class="card"><div class="avatar">🚫</div><b>{{ b }}</b><a href="/desbloquear/{{ b }}" class="gris">Desbloquear</a></div>{% endfor %}
 </div></body></html>
