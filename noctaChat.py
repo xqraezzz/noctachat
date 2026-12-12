@@ -656,6 +656,26 @@ def admin_eliminar_user(quien):
     conn.commit()
     conn.close()
     return redirect("/admin")
+@app.route("/admin/backup")
+def admin_backup():
+    if "usuario" not in session:
+        return redirect("/login")
+    yo = session["usuario"]
+    if get_rol(yo) != "owner":
+        return "Solo el dueño puede hacer backup."
+    import json
+    from flask import Response
+    conn = get_db()
+    data = {}
+    for tabla in ["usuarios","mensajes","grupos","grupo_miembros","salas","amistades","solicitudes","bloqueados","reportes","perfiles","roles","baneos"]:
+        try:
+            filas = ex(conn, f"SELECT * FROM {tabla}").fetchall()
+            data[tabla] = [dict(r) for r in filas]
+        except Exception:
+            data[tabla] = []
+    conn.close()
+    txt = json.dumps(data, default=str, indent=2)
+    return Response(txt, mimetype="application/json", headers={"Content-Disposition": "attachment; filename=noctachat_backup.json"})
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
     app.run(host="0.0.0.0", port=port, debug=True)
